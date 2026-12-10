@@ -1,5 +1,53 @@
+# 默认策略：根目录下的一切都忽略，只显式放行需要入库的条目。
+#
+# 这样新增的顶层目录/文件默认不会被误提交；要入库必须在下面补一条放行规则。
+# 注意 git 的限制：被忽略的目录不会被遍历，所以「排除某个目录」的同时
+# 不能靠放行规则把它的子路径再捞回来——要放行就得放行整个目录。
+
+/*
+
+# ——— 目录：显式放行 ———
+!/.github/
+!/.vscode/
+!/docs/
+!/l10n/
+!/media/
+!/scripts/
+!/skills/
+!/src/
+!/syntaxes/
+
+# ——— 根文件：显式放行 ———
+!/.gitignore
+!/AGENTS.md
+!/CHANGELOG.md
+!/LICENSE.md
+!/NOTICE.md
+!/README.md
+!/esbuild.js
+!/json5.configuration.json
+!/package.json
+!/package.nls.json
+!/package.nls.zh-cn.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/tsconfig.json
+
+# ——— 放行目录内部仍需排除的东西 ———
+# 以下规则写在放行规则之后，优先级更高。
 node_modules/
-dist/
-out/
-*.vsix
+.pnpm-store/
+coverage/
+.nyc_output/
+.vscode-test/
 third_party/
+.env
+.env.local
+.env.*.local
+*.log
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

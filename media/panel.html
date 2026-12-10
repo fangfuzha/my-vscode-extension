@@ -4,317 +4,645 @@
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}}; script-src {{cspSource}};" />
 <title>{{title}}</title>
-<link rel="stylesheet" href="{{picoUri}}" />
 <link rel="stylesheet" href="{{styleUri}}" />
 </head>
-<body>
-<header class="page-header">
-  <div>
-    <p class="eyebrow">fangfuzha-vscode-extension</p>
-    <h1>{{heading}}</h1>
-  </div>
-</header>
+<body class="h-full">
+<div class="flex h-full overflow-hidden">
 
-<div class="workspace">
-  <nav class="section-nav" aria-label="{{heading}}">
-    <a href="#license" class="active" data-nav="license">{{section.license.title}}</a>
-    <a href="#svg" data-nav="svg">{{section.svg.title}}</a>
-    <a href="#highlight" data-nav="highlight">{{section.highlight.title}}</a>
-    <a href="#context7" data-nav="context7">{{section.context7.title}}</a>
-    <a href="#deepwiki" data-nav="deepwiki">{{section.deepwiki.title}}</a>
-    <a href="#github" data-nav="github">{{section.github.title}}</a>
-    <a href="#githubLink" data-nav="githubLink">{{section.githubLink.title}}</a>
-  </nav>
-  <main>
+  <!-- 侧栏：分组导航 + 搜索 -->
+  <aside class="flex w-[236px] shrink-0 flex-col border-r border-[var(--color-hairline)] bg-[var(--color-surface)]">
+    <div class="px-3 pt-3 pb-1">
+      <input
+        type="search"
+        data-nav-search
+        placeholder="{{search.placeholder}}"
+        aria-label="{{search.placeholder}}"
+        spellcheck="false"
+      />
+    </div>
 
-<!-- 许可证分区：外观写在这里，值由脚本填充 -->
+    <nav class="flex-1 overflow-y-auto px-2 pb-4" aria-label="{{heading}}">
+      <div data-nav-group="general">
+        <span class="block px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{nav.general.title}}</span>
+        <a href="#license" class="nav-item active" data-nav="license">{{section.license.title}}</a>
+        <a href="#svg" class="nav-item" data-nav="svg">{{section.svg.title}}</a>
+        <a href="#highlight" class="nav-item" data-nav="highlight">{{section.highlight.title}}</a>
+      </div>
+
+      <div data-nav-group="ai">
+        <span class="block px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{nav.ai.title}}</span>
+        <a href="#skills" class="nav-item" data-nav="skills">{{section.skills.title}}</a>
+        <a href="#context7" class="nav-item" data-nav="context7">{{section.context7.title}}</a>
+        <a href="#deepwiki" class="nav-item" data-nav="deepwiki">{{section.deepwiki.title}}</a>
+      </div>
+
+      <div data-nav-group="integration">
+        <span class="block px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{nav.integration.title}}</span>
+        <a href="#github" class="nav-item" data-nav="github">{{section.github.title}}</a>
+        <a href="#openInGitHub" class="nav-item" data-nav="openInGitHub">{{section.openInGitHub.title}}</a>
+      </div>
+
+      <div data-nav-group="tooling">
+        <span class="block px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{nav.tooling.title}}</span>
+        <a href="#json5" class="nav-item" data-nav="json5">{{section.json5.title}}</a>
+        <a href="#logs" class="nav-item" data-nav="logs">{{section.logs.title}}</a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- 内容区 -->
+  <main class="flex-1 overflow-y-auto">
+    <div class="mx-auto w-full max-w-[780px] px-8 pt-7 pb-24">
+
+      <header class="mb-6">
+        <p class="mb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--color-muted)]">fangfuzha-vscode-extension</p>
+        <h1 class="text-[22px] font-semibold tracking-tight">{{heading}}</h1>
+      </header>
+
+      <div data-empty class="hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-elevated)] px-4 py-6 text-[13px] text-[var(--color-muted)]">
+        {{search.empty}}
+      </div>
+
+<!-- 许可证分区 -->
 <section data-section="license" class="settings-section active">
-  <h2>{{section.license.title}}</h2>
-  <p class="desc">{{section.license.description}}</p>
+  <h2 class="text-[17px] font-semibold">{{section.license.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.license.description}}</p>
 
-  <div class="field">
-    <label for="license.default">{{field.license.default.label}}</label>
-    <select id="license.default" data-key="license.default" data-dynamic="licenses"></select>
-    <div class="hint">{{field.license.default.hint}}</div>
+  <div class="group-body">
+    <div class="field-row" data-field="license.default">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.default">{{field.license.default.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.default.hint}}</div>
+      </div>
+      <select id="license.default" data-key="license.default" data-dynamic="licenses" class="w-[240px]"></select>
+    </div>
+
+    <div class="field-row" data-field="license.author">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.author">{{field.license.author.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.author.hint}}</div>
+      </div>
+      <input type="text" id="license.author" data-key="license.author" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="license.year">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.year">{{field.license.year.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.year.hint}}</div>
+      </div>
+      <input type="text" id="license.year" data-key="license.year" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="license.filename">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.filename">{{field.license.filename.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.filename.hint}}</div>
+      </div>
+      <input type="text" id="license.filename" data-key="license.filename" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="license.extension">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.extension">{{field.license.extension.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.extension.hint}}</div>
+      </div>
+      <select id="license.extension" data-key="license.extension" class="w-[240px]">
+        <option value="">{{option.license.extension.0}}</option>
+        <option value=".md">{{option.license.extension.1}}</option>
+        <option value=".txt">{{option.license.extension.2}}</option>
+      </select>
+    </div>
+
+    <div class="field-row" data-field="license.useConventionalFilename">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="license.useConventionalFilename">{{field.license.useConventionalFilename.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.license.useConventionalFilename.hint}}</div>
+      </div>
+      <input type="checkbox" id="license.useConventionalFilename" data-key="license.useConventionalFilename" class="mac-switch" />
+    </div>
   </div>
 
-  <div class="field">
-    <label for="license.author">{{field.license.author.label}}</label>
-    <input type="text" id="license.author" data-key="license.author" />
-    <div class="hint">{{field.license.author.hint}}</div>
-  </div>
-
-  <div class="field">
-    <label for="license.year">{{field.license.year.label}}</label>
-    <input type="text" id="license.year" data-key="license.year" />
-    <div class="hint">{{field.license.year.hint}}</div>
-  </div>
-
-  <div class="field">
-    <label for="license.filename">{{field.license.filename.label}}</label>
-    <input type="text" id="license.filename" data-key="license.filename" />
-    <div class="hint">{{field.license.filename.hint}}</div>
-  </div>
-
-  <div class="field">
-    <label for="license.extension">{{field.license.extension.label}}</label>
-    <select id="license.extension" data-key="license.extension">
-      <option value="">{{option.license.extension.0}}</option>
-      <option value=".md">{{option.license.extension.1}}</option>
-      <option value=".txt">{{option.license.extension.2}}</option>
-    </select>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="license.useConventionalFilename" data-key="license.useConventionalFilename" />
-    <label for="license.useConventionalFilename">{{field.license.useConventionalFilename.label}}</label>
-  </div>
-
-  <div class="actions">
-    <button class="secondary" data-action="loadLicenses">{{action.loadLicenses.label}}</button>
-    <button class="primary" data-action="addLicense">{{action.add.label}}</button>
-    <button class="secondary" data-action="addMultipleLicenses">{{action.addMultiple.label}}</button>
-    <button class="secondary" data-action="addDefaultLicense">{{action.addDefault.label}}</button>
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="loadLicenses">{{action.loadLicenses.label}}</button>
+    <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-action="addLicense">{{action.add.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="addMultipleLicenses">{{action.addMultiple.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="addDefaultLicense">{{action.addDefault.label}}</button>
   </div>
 </section>
 
 <!-- SVG 分区 -->
 <section data-section="svg" class="settings-section">
-  <h2>{{section.svg.title}}</h2>
-  <p class="desc">{{section.svg.description}}</p>
+  <h2 class="text-[17px] font-semibold">{{section.svg.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.svg.description}}</p>
 
-  <h3 class="group-title">{{group.svg.preview.title}}</h3>
+  <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.svg.preview.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="svg.enableHover">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.enableHover">{{field.svg.enableHover.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.enableHover.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.enableHover" data-key="svg.enableHover" class="mac-switch" />
+    </div>
 
-  <div class="field check">
-    <input type="checkbox" id="svg.enableHover" data-key="svg.enableHover" />
-    <label for="svg.enableHover">{{field.svg.enableHover.label}}</label>
-    <div class="hint">{{field.svg.enableHover.hint}}</div>
+    <div class="field-row" data-field="svg.showGutterPreview">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.showGutterPreview">{{field.svg.showGutterPreview.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.showGutterPreview.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.showGutterPreview" data-key="svg.showGutterPreview" class="mac-switch" />
+    </div>
   </div>
 
-  <div class="field check">
-    <input type="checkbox" id="svg.showGutterPreview" data-key="svg.showGutterPreview" />
-    <label for="svg.showGutterPreview">{{field.svg.showGutterPreview.label}}</label>
-    <div class="hint">{{field.svg.showGutterPreview.hint}}</div>
+  <h3 class="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.svg.optimize.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="svg.removeClasses">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.removeClasses">{{field.svg.removeClasses.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.removeClasses.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.removeClasses" data-key="svg.removeClasses" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.removeComments">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.removeComments">{{field.svg.removeComments.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.removeComments.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.removeComments" data-key="svg.removeComments" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.removeDoctype">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.removeDoctype">{{field.svg.removeDoctype.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.removeDoctype.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.removeDoctype" data-key="svg.removeDoctype" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.cleanupIds">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.cleanupIds">{{field.svg.cleanupIds.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.cleanupIds.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.cleanupIds" data-key="svg.cleanupIds" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.floatPrecision">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.floatPrecision">{{field.svg.floatPrecision.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.floatPrecision.hint}}</div>
+      </div>
+      <input type="text" id="svg.floatPrecision" data-key="svg.floatPrecision" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="svg.multipass">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.multipass">{{field.svg.multipass.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.multipass.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.multipass" data-key="svg.multipass" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.removeViewBox">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.removeViewBox">{{field.svg.removeViewBox.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.removeViewBox.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.removeViewBox" data-key="svg.removeViewBox" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.removeDimensions">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.removeDimensions">{{field.svg.removeDimensions.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.removeDimensions.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.removeDimensions" data-key="svg.removeDimensions" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.prefixIds">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.prefixIds">{{field.svg.prefixIds.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.prefixIds.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.prefixIds" data-key="svg.prefixIds" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.mergePaths">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.mergePaths">{{field.svg.mergePaths.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.mergePaths.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.mergePaths" data-key="svg.mergePaths" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.convertShapeToPath">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.convertShapeToPath">{{field.svg.convertShapeToPath.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.convertShapeToPath.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.convertShapeToPath" data-key="svg.convertShapeToPath" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="svg.collapseGroups">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="svg.collapseGroups">{{field.svg.collapseGroups.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.svg.collapseGroups.hint}}</div>
+      </div>
+      <input type="checkbox" id="svg.collapseGroups" data-key="svg.collapseGroups" class="mac-switch" />
+    </div>
   </div>
-
-
-  <h3 class="group-title">{{group.svg.optimize.title}}</h3>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.removeClasses" data-key="svg.removeClasses" />
-    <label for="svg.removeClasses">{{field.svg.removeClasses.label}}</label>
-    <div class="hint">{{field.svg.removeClasses.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.removeComments" data-key="svg.removeComments" />
-    <label for="svg.removeComments">{{field.svg.removeComments.label}}</label>
-    <div class="hint">{{field.svg.removeComments.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.removeDoctype" data-key="svg.removeDoctype" />
-    <label for="svg.removeDoctype">{{field.svg.removeDoctype.label}}</label>
-    <div class="hint">{{field.svg.removeDoctype.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.cleanupIds" data-key="svg.cleanupIds" />
-    <label for="svg.cleanupIds">{{field.svg.cleanupIds.label}}</label>
-    <div class="hint">{{field.svg.cleanupIds.hint}}</div>
-  </div>
-
-  <div class="field">
-    <label for="svg.floatPrecision">{{field.svg.floatPrecision.label}}</label>
-    <input type="text" id="svg.floatPrecision" data-key="svg.floatPrecision" />
-    <div class="hint">{{field.svg.floatPrecision.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.multipass" data-key="svg.multipass" />
-    <label for="svg.multipass">{{field.svg.multipass.label}}</label>
-    <div class="hint">{{field.svg.multipass.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.removeViewBox" data-key="svg.removeViewBox" />
-    <label for="svg.removeViewBox">{{field.svg.removeViewBox.label}}</label>
-    <div class="hint">{{field.svg.removeViewBox.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.removeDimensions" data-key="svg.removeDimensions" />
-    <label for="svg.removeDimensions">{{field.svg.removeDimensions.label}}</label>
-    <div class="hint">{{field.svg.removeDimensions.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.prefixIds" data-key="svg.prefixIds" />
-    <label for="svg.prefixIds">{{field.svg.prefixIds.label}}</label>
-    <div class="hint">{{field.svg.prefixIds.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.mergePaths" data-key="svg.mergePaths" />
-    <label for="svg.mergePaths">{{field.svg.mergePaths.label}}</label>
-    <div class="hint">{{field.svg.mergePaths.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.convertShapeToPath" data-key="svg.convertShapeToPath" />
-    <label for="svg.convertShapeToPath">{{field.svg.convertShapeToPath.label}}</label>
-    <div class="hint">{{field.svg.convertShapeToPath.hint}}</div>
-  </div>
-
-  <div class="field check">
-    <input type="checkbox" id="svg.collapseGroups" data-key="svg.collapseGroups" />
-    <label for="svg.collapseGroups">{{field.svg.collapseGroups.label}}</label>
-    <div class="hint">{{field.svg.collapseGroups.hint}}</div>
-  </div>
-
 </section>
 
 <!-- 选区高亮分区 -->
 <section data-section="highlight" class="settings-section">
-  <h2>{{section.highlight.title}}</h2>
-  <p class="desc">{{section.highlight.description}}</p>
+  <h2 class="text-[17px] font-semibold">{{section.highlight.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.highlight.description}}</p>
 
-  <h3 class="group-title">{{group.highlight.appearance.title}}</h3>
-
-  <div class="field check">
-    <input type="checkbox" id="highlight.enable" data-key="highlight.enable" />
-    <label for="highlight.enable">{{field.highlight.enable.label}}</label>
-    <div class="hint">{{field.highlight.enable.hint}}</div>
-  </div>
-
-  <div class="field">
-    <label for="highlight.backgroundColor">{{field.highlight.backgroundColor.label}}</label>
-    <div class="color-row">
-      <input
-        type="color"
-        id="highlight.backgroundColor"
-        data-key="highlight.backgroundColor"
-        data-default="#d4d4d4"
-      />
-      <input
-        type="text"
-        id="highlight.backgroundColor.custom"
-        data-color-text="highlight.backgroundColor"
-        spellcheck="false"
-        placeholder="#rrggbb"
-      />
+  <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.highlight.appearance.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="highlight.enable">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="highlight.enable">{{field.highlight.enable.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.highlight.enable.hint}}</div>
+      </div>
+      <input type="checkbox" id="highlight.enable" data-key="highlight.enable" class="mac-switch" />
     </div>
-    <div class="hint">{{field.highlight.backgroundColor.hint}}</div>
-  </div>
 
-  <div class="field">
-    <label for="highlight.overviewRulerColor">{{field.highlight.overviewRulerColor.label}}</label>
-    <div class="color-row">
-      <input
-        type="color"
-        id="highlight.overviewRulerColor"
-        data-key="highlight.overviewRulerColor"
-        data-default="#ff00c7"
-      />
-      <input
-        type="text"
-        id="highlight.overviewRulerColor.custom"
-        data-color-text="highlight.overviewRulerColor"
-        spellcheck="false"
-        placeholder="#rrggbb"
-      />
+    <div class="field-row" data-field="highlight.backgroundColor">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="highlight.backgroundColor">{{field.highlight.backgroundColor.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.highlight.backgroundColor.hint}}</div>
+      </div>
+      <div class="flex w-[240px] items-center gap-2">
+        <input
+          type="color"
+          id="highlight.backgroundColor"
+          data-key="highlight.backgroundColor"
+          data-default="#d4d4d4"
+          class="color-swatch"
+        />
+        <input
+          type="text"
+          id="highlight.backgroundColor.custom"
+          data-color-text="highlight.backgroundColor"
+          spellcheck="false"
+          placeholder="#rrggbb"
+          class="font-[var(--font-mono)]"
+        />
+      </div>
     </div>
-    <div class="hint">{{field.highlight.overviewRulerColor.hint}}</div>
+
+    <div class="field-row" data-field="highlight.overviewRulerColor">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="highlight.overviewRulerColor">{{field.highlight.overviewRulerColor.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.highlight.overviewRulerColor.hint}}</div>
+      </div>
+      <div class="flex w-[240px] items-center gap-2">
+        <input
+          type="color"
+          id="highlight.overviewRulerColor"
+          data-key="highlight.overviewRulerColor"
+          data-default="#ff00c7"
+          class="color-swatch"
+        />
+        <input
+          type="text"
+          id="highlight.overviewRulerColor.custom"
+          data-color-text="highlight.overviewRulerColor"
+          spellcheck="false"
+          placeholder="#rrggbb"
+          class="font-[var(--font-mono)]"
+        />
+      </div>
+    </div>
   </div>
 
-  <h3 class="group-title">{{group.highlight.matching.title}}</h3>
+  <h3 class="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.highlight.matching.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="highlight.matchWholeDocument">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="highlight.matchWholeDocument">{{field.highlight.matchWholeDocument.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.highlight.matchWholeDocument.hint}}</div>
+      </div>
+      <input type="checkbox" id="highlight.matchWholeDocument" data-key="highlight.matchWholeDocument" class="mac-switch" />
+    </div>
 
-  <div class="field check">
-    <input type="checkbox" id="highlight.matchWholeDocument" data-key="highlight.matchWholeDocument" />
-    <label for="highlight.matchWholeDocument">{{field.highlight.matchWholeDocument.label}}</label>
-    <div class="hint">{{field.highlight.matchWholeDocument.hint}}</div>
+    <div class="field-row" data-field="highlight.maxSelectionLength">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="highlight.maxSelectionLength">{{field.highlight.maxSelectionLength.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.highlight.maxSelectionLength.hint}}</div>
+      </div>
+      <input type="text" id="highlight.maxSelectionLength" data-key="highlight.maxSelectionLength" class="w-[240px]" />
+    </div>
   </div>
 
-  <div class="field">
-    <label for="highlight.maxSelectionLength">{{field.highlight.maxSelectionLength.label}}</label>
-    <input type="text" id="highlight.maxSelectionLength" data-key="highlight.maxSelectionLength" />
-    <div class="hint">{{field.highlight.maxSelectionLength.hint}}</div>
-  </div>
-
-  <div class="actions">
-    <button class="secondary" data-action="clearHighlight">{{action.clearHighlight.label}}</button>
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="clearHighlight">{{action.clearHighlight.label}}</button>
   </div>
 </section>
 
 <!-- Context7 MCP 分区 -->
 <section data-section="context7" class="settings-section">
-  <h2>{{section.context7.title}}</h2>
-  <p class="desc">{{section.context7.description}}</p>
-  <div class="field">
-    <label for="context7.authMode">{{field.context7.authMode.label}}</label>
-    <select id="context7.authMode" data-key="context7.authMode">
-      <option value="token">{{option.context7.authMode.0}}</option>
-      <option value="oauth">{{option.context7.authMode.1}}</option>
-    </select>
-    <div class="hint">{{field.context7.authMode.hint}}</div>
-  </div>
-  <div class="field">
-    <label for="context7.apiKey">{{field.context7.apiKey.label}}</label>
-    <input type="password" id="context7.apiKey" data-key="context7.apiKey" autocomplete="off" />
-    <div class="hint">{{field.context7.apiKey.hint}}</div>
-    <div class="status" data-status="context7"></div>
+  <h2 class="text-[17px] font-semibold">{{section.context7.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.context7.description}}</p>
+
+  <div class="group-body">
+    <div class="field-row" data-field="context7.authMode">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="context7.authMode">{{field.context7.authMode.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.context7.authMode.hint}}</div>
+      </div>
+      <select id="context7.authMode" data-key="context7.authMode" class="w-[240px]">
+        <option value="token">{{option.context7.authMode.0}}</option>
+        <option value="oauth">{{option.context7.authMode.1}}</option>
+      </select>
+    </div>
+
+    <div class="field-row" data-field="context7.apiKey">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="context7.apiKey">{{field.context7.apiKey.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.context7.apiKey.hint}}</div>
+        <div class="mt-1 text-[12px] text-[var(--color-muted)]" data-status="context7"></div>
+      </div>
+      <input type="password" id="context7.apiKey" data-key="context7.apiKey" autocomplete="off" class="w-[240px]" />
+    </div>
   </div>
 </section>
 
 <!-- DeepWiki MCP 分区 -->
 <section data-section="deepwiki" class="settings-section">
-  <h2>{{section.deepwiki.title}}</h2>
-  <p class="desc">{{section.deepwiki.description}}</p>
-  <div class="field">
-    <label for="deepwiki.authMode">{{field.deepwiki.authMode.label}}</label>
-    <select id="deepwiki.authMode" data-key="deepwiki.authMode">
-      <option value="public">{{option.deepwiki.authMode.0}}</option>
-      <option value="devin">{{option.deepwiki.authMode.1}}</option>
-    </select>
-    <div class="hint">{{field.deepwiki.authMode.hint}}</div>
-  </div>
-  <div class="field">
-    <label for="deepwiki.apiKey">{{field.deepwiki.apiKey.label}}</label>
-    <input type="password" id="deepwiki.apiKey" data-key="deepwiki.apiKey" autocomplete="off" />
-    <div class="hint">{{field.deepwiki.apiKey.hint}}</div>
-  </div>
-  <div class="actions">
-    <button class="secondary" data-action="openDeepWikiApiKeys">{{action.openDeepWikiApiKeys.label}}</button>
-  </div>
-</section>
+  <h2 class="text-[17px] font-semibold">{{section.deepwiki.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.deepwiki.description}}</p>
 
-<!-- GitHub 链接分区 -->
-<section data-section="githubLink" class="settings-section">
-  <h2>{{section.githubLink.title}}</h2>
-  <p class="desc">{{section.githubLink.description}}</p>
-  <div class="field check">
-    <input type="checkbox" id="github.useCommitSha" data-key="github.useCommitSha" />
-    <label for="github.useCommitSha">{{field.github.useCommitSha.label}}</label>
-    <div class="hint">{{field.github.useCommitSha.hint}}</div>
+  <div class="group-body">
+    <div class="field-row" data-field="deepwiki.authMode">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="deepwiki.authMode">{{field.deepwiki.authMode.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.deepwiki.authMode.hint}}</div>
+      </div>
+      <select id="deepwiki.authMode" data-key="deepwiki.authMode" class="w-[240px]">
+        <option value="public">{{option.deepwiki.authMode.0}}</option>
+        <option value="devin">{{option.deepwiki.authMode.1}}</option>
+      </select>
+    </div>
+
+    <div class="field-row" data-field="deepwiki.apiKey">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="deepwiki.apiKey">{{field.deepwiki.apiKey.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.deepwiki.apiKey.hint}}</div>
+      </div>
+      <input type="password" id="deepwiki.apiKey" data-key="deepwiki.apiKey" autocomplete="off" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="deepwiki.orgId">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="deepwiki.orgId">{{field.deepwiki.orgId.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.deepwiki.orgId.hint}}</div>
+      </div>
+      <input type="text" id="deepwiki.orgId" data-key="deepwiki.orgId" autocomplete="off" class="w-[240px]" />
+    </div>
+  </div>
+
+  <div class="mt-2 text-[12px] leading-snug text-[var(--color-muted)]" data-status="deepwiki"></div>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="openDeepWikiApiKeys">{{action.openDeepWikiApiKeys.label}}</button>
   </div>
 </section>
 
 <!-- GitHub 账号分区 -->
 <section data-section="github" class="settings-section">
-  <h2>{{section.github.title}}</h2>
-  <p class="desc">{{section.github.description}}</p>
-  <div class="status" data-status="auth"></div>
-  <div class="actions">
-    <button class="primary" data-action="signIn" data-auth-show="signedOut">{{action.signIn.label}}</button>
-    <button class="secondary" data-action="signOut" data-auth-show="signedIn" hidden>{{action.signOut.label}}</button>
+  <h2 class="text-[17px] font-semibold">{{section.github.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.github.description}}</p>
+
+  <div class="group-body">
+    <div class="field-row">
+      <div class="min-w-0 flex-1">
+        <div class="text-[12px] text-[var(--color-muted)]" data-status="auth"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-action="signIn" data-auth-show="signedOut">{{action.signIn.label}}</button>
+        <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="signOut" data-auth-show="signedIn" hidden>{{action.signOut.label}}</button>
+      </div>
+    </div>
   </div>
 </section>
 
-<div class="actions">
-  <button class="primary" id="save">{{button.save.label}}</button>
-  <button class="secondary" id="reset">{{button.reset.label}}</button>
-</div>
-<div class="status" id="message"></div>
+<!-- GitHub 链接分区 -->
+<section data-section="openInGitHub" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.openInGitHub.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.openInGitHub.description}}</p>
+
+  <h3 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.openInGitHub.provider.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="github.providerType">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.providerType">{{field.github.providerType.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.providerType.hint}}</div>
+      </div>
+      <select id="github.providerType" data-key="github.providerType" class="w-[240px]">
+        <option value="unknown">{{option.github.providerType.0}}</option>
+        <option value="github">{{option.github.providerType.1}}</option>
+        <option value="gitlab">{{option.github.providerType.2}}</option>
+        <option value="gitea">{{option.github.providerType.3}}</option>
+        <option value="bitbucket">{{option.github.providerType.4}}</option>
+        <option value="visualstudio.com">{{option.github.providerType.5}}</option>
+        <option value="custom">{{option.github.providerType.6}}</option>
+      </select>
+    </div>
+
+    <div class="field-row" data-field="github.providerProtocol">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.providerProtocol">{{field.github.providerProtocol.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.providerProtocol.hint}}</div>
+      </div>
+      <select id="github.providerProtocol" data-key="github.providerProtocol" class="w-[240px]">
+        <option value="https">{{option.github.providerProtocol.0}}</option>
+        <option value="http">{{option.github.providerProtocol.1}}</option>
+      </select>
+    </div>
+
+    <div class="field-row" data-field="github.gitHubDomain">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.gitHubDomain">{{field.github.gitHubDomain.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.gitHubDomain.hint}}</div>
+      </div>
+      <input type="text" id="github.gitHubDomain" data-key="github.gitHubDomain" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="github.giteaDomain">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.giteaDomain">{{field.github.giteaDomain.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.giteaDomain.hint}}</div>
+      </div>
+      <input type="text" id="github.giteaDomain" data-key="github.giteaDomain" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="github.requireSelectionForLines">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.requireSelectionForLines">{{field.github.requireSelectionForLines.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.requireSelectionForLines.hint}}</div>
+      </div>
+      <input type="checkbox" id="github.requireSelectionForLines" data-key="github.requireSelectionForLines" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="github.useCommitShaInUrl">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.useCommitShaInUrl">{{field.github.useCommitShaInUrl.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.useCommitShaInUrl.hint}}</div>
+      </div>
+      <input type="checkbox" id="github.useCommitShaInUrl" data-key="github.useCommitShaInUrl" class="mac-switch" />
+    </div>
+  </div>
+
+  <h3 class="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{group.openInGitHub.custom.title}}</h3>
+  <div class="group-body">
+    <div class="field-row" data-field="github.alwaysOpenInDefaultBranch">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.alwaysOpenInDefaultBranch">{{field.github.alwaysOpenInDefaultBranch.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.alwaysOpenInDefaultBranch.hint}}</div>
+      </div>
+      <input type="checkbox" id="github.alwaysOpenInDefaultBranch" data-key="github.alwaysOpenInDefaultBranch" class="mac-switch" />
+    </div>
+
+    <div class="field-row" data-field="github.customProviderPath">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.customProviderPath">{{field.github.customProviderPath.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.customProviderPath.hint}}</div>
+      </div>
+      <input type="text" id="github.customProviderPath" data-key="github.customProviderPath" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="github.customBlobPath">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.customBlobPath">{{field.github.customBlobPath.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.customBlobPath.hint}}</div>
+      </div>
+      <input type="text" id="github.customBlobPath" data-key="github.customBlobPath" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="github.customLinePrefix">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.customLinePrefix">{{field.github.customLinePrefix.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.customLinePrefix.hint}}</div>
+      </div>
+      <input type="text" id="github.customLinePrefix" data-key="github.customLinePrefix" class="w-[240px]" />
+    </div>
+
+    <div class="field-row" data-field="github.defaultPullRequestBranch">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="github.defaultPullRequestBranch">{{field.github.defaultPullRequestBranch.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.github.defaultPullRequestBranch.hint}}</div>
+      </div>
+      <input type="text" id="github.defaultPullRequestBranch" data-key="github.defaultPullRequestBranch" class="w-[240px]" />
+    </div>
+  </div>
+</section>
+
+<!-- Skills 分区 -->
+<section data-section="skills" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.skills.title}}</h2>
+  <p class="mt-1 mb-4 text-[13px] text-[var(--color-muted)]">{{section.skills.description}}</p>
+
+  <ul class="mb-5 space-y-1.5 text-[13px] leading-snug text-[var(--color-muted)]">
+    <li>{{section.skills.detail.links}}</li>
+    <li>{{section.skills.detail.install}}</li>
+    <li>{{section.skills.detail.update}}</li>
+    <li>{{section.skills.detail.builtin}}</li>
+  </ul>
+
+  <div class="group-body">
+    <div class="field-row" data-field="skills.source">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="skills.source">{{field.skills.source.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.skills.source.hint}}</div>
+      </div>
+      <input type="text" id="skills.source" data-key="skills.source" spellcheck="false" class="w-[380px]" />
+    </div>
+
+    <div class="field-row" data-field="skills.subdir">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="skills.subdir">{{field.skills.subdir.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.skills.subdir.hint}}</div>
+      </div>
+      <input type="text" id="skills.subdir" data-key="skills.subdir" spellcheck="false" class="w-[180px]" />
+    </div>
+
+    <div class="field-row" data-field="skills.branch">
+      <div class="min-w-0 flex-1">
+        <label class="block text-[13px] font-medium" for="skills.branch">{{field.skills.branch.label}}</label>
+        <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.skills.branch.hint}}</div>
+      </div>
+      <input type="text" id="skills.branch" data-key="skills.branch" spellcheck="false" class="w-[180px]" />
+    </div>
+  </div>
+
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-skill-action="import">{{action.skills.import.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-skill-action="check">{{action.skills.check.label}}</button>
+  </div>
+
+  <div id="skill-list" class="mt-4 space-y-2"></div>
+  <div id="skill-list-empty" class="mt-4 text-[13px] text-[var(--color-muted)]"></div>
+
+  <template id="skill-item-template">
+    <div class="group-body">
+      <div class="field-row">
+        <div class="min-w-0 flex-1">
+          <div class="text-[13px] font-medium" data-slot="name"></div>
+          <div class="mt-0.5 truncate text-[12px] text-[var(--color-muted)]" data-slot="source"></div>
+          <div class="mt-0.5 text-[12px] text-[var(--color-muted)]" data-slot="status"></div>
+        </div>
+        <label class="flex shrink-0 items-center gap-2 text-[12px]">
+          <input type="checkbox" data-slot="auto" class="mac-switch" />
+          <span data-slot="auto-label"></span>
+        </label>
+        <div class="flex shrink-0 items-center gap-2">
+          <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-slot="update"></button>
+          <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-slot="remove"></button>
+        </div>
+      </div>
+    </div>
+  </template>
+</section>
+
+<!-- JSON5 分区：没有配置项，只做功能介绍 -->
+<section data-section="json5" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.json5.title}}</h2>
+  <p class="mt-1 mb-4 text-[13px] text-[var(--color-muted)]">{{section.json5.description}}</p>
+
+  <ul class="space-y-1.5 text-[13px] leading-snug text-[var(--color-muted)]">
+    <li>{{section.json5.detail.comments}}</li>
+    <li>{{section.json5.detail.strings}}</li>
+    <li>{{section.json5.detail.numbers}}</li>
+    <li>{{section.json5.detail.usage}}</li>
+  </ul>
+</section>
+
+<!-- 诊断日志分区 -->
+<section data-section="logs" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.logs.title}}</h2>
+  <p class="mt-1 mb-4 text-[13px] text-[var(--color-muted)]">{{section.logs.description}}</p>
+
+  <ul class="mb-5 space-y-1.5 text-[13px] leading-snug text-[var(--color-muted)]">
+    <li>{{section.logs.detail.what}}</li>
+    <li>{{section.logs.detail.how}}</li>
+  </ul>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="showLog">{{action.showLog.label}}</button>
+  </div>
+</section>
+
+      <!-- 底部操作条 -->
+      <div class="sticky bottom-0 -mx-8 mt-8 flex items-center gap-3 border-t border-[var(--color-hairline)] bg-[color-mix(in_srgb,var(--color-app)_88%,transparent)] px-8 py-3 backdrop-blur-md">
+        <div id="message" class="min-w-0 flex-1 truncate text-[12px] text-[var(--color-muted)]"></div>
+        <button id="reset" class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]">{{button.reset.label}}</button>
+        <button id="save" class="rounded-md bg-[var(--color-accent)] px-4 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]">{{button.save.label}}</button>
+      </div>
+
+    </div>
   </main>
 </div>
 <script src="{{scriptUri}}"></script>

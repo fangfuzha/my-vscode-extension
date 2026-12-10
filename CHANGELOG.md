@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+## [0.0.8] - 2026-12-11
+
+### Added
+
+- New "Skills" section in the manager panel: import Agent Skills from a git repository (repository home, a `tree/<branch>/<path>` subdirectory, GitLab's `/-/tree/` form, or an SSH link). Imported skills are installed into `~/.agents/skills` and mirrored into `~/.copilot/skills` so the Copilot harness in VS Code can use them.
+- Imported skills carry a `.vscode-skill.json` marker, so updates and removals only ever touch skills that this extension installed.
+- The skill repository links are stored in Settings Sync, so the same skills can be pulled again on another machine.
+- New "JSON5" and "Diagnostics" sections in the manager panel. They have no settings of their own and only explain what the extension does, so that every feature is listed in one place.
+- New "Devin organization ID" field in the DeepWiki section, sent as the `X-Org-Id` header. It is required for enterprise service user keys and personal access tokens; organization-scoped service user keys resolve the organization on their own.
+- Two new commands: "Import a skill from a git repository" and "Check imported skills for updates".
+- Two skills now ship with the extension and are contributed to Copilot through the `chatSkills` contribution point: one guides the agent to the Context7 MCP server for up-to-date library documentation, the other to the DeepWiki or Devin MCP server for repository documentation.
+- Pure-function self tests for the DeepWiki endpoint resolution and the skill source parsing, both wired into CI.
+- "Open in GitHub" now supports GitHub, GitLab, Gitea, Bitbucket, VisualStudio.com and custom hosts, matching the feature set of the `vscode-open-in-github` extension.
+- Two new commands: "Copy GitHub link to clipboard" and "Open Pull Request", with the same keyboard shortcuts and context menu entries as the upstream extension.
+- New panel options for the provider type, protocol, custom GitHub/Gitea domains, line-number behaviour and custom host path layout.
+
+### Changed
+
+- The manager panel was redesigned with a macOS-inspired look: a grouped sidebar, grouped form cards, macOS-style switches and a sticky action bar. It follows the active VS Code theme.
+- The panel now has a search box that filters settings by name, both in the current section and in the sidebar.
+- The panel stylesheet is now built with Tailwind CSS instead of Pico CSS. Run `pnpm run build:css` after changing any class name in `media/panel.html`.
+- The DeepWiki section falls back to the public DeepWiki endpoint when no Devin API key is configured, and the panel now shows which endpoint is actually in use and why.
+- The manager panel now loads the license list automatically from GitHub when it opens; the former "Load license list" button became "Refresh license list" and forces a re-fetch.
+- The license list is cached for the session so reopening the panel does not consume the anonymous GitHub API quota.
+- The "GitHub links" panel section is now called "Open in GitHub".
+- Links point at the current commit SHA, as the upstream extension does.
+
+### Fixed
+
+- "Open in GitHub" no longer fails with "No active editor or file selected" when a Markdown Preview has the focus. The command now takes its target from the context menu argument and falls back to the last active text editor.
+- Right-clicking a folder in the explorer now opens the repository tree URL instead of a broken blob URL.
+
 ## [0.0.7] - 2026-11-05
 
 ### Added

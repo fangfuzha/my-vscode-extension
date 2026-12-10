@@ -2,7 +2,7 @@
   "name": "fangfuzha-vscode-extension",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "publisher": "fangfuzha",
   "packageManager": "pnpm@12.15.0",
   "license": "MIT",
@@ -38,6 +38,7 @@
   "l10n": "./l10n",
   "files": [
     "dist/**",
+    "skills/**",
     "media/**",
     "l10n/bundle.l10n*.json",
     "package.nls.json",
@@ -51,6 +52,14 @@
     "NOTICE.md"
   ],
   "contributes": {
+    "chatSkills": [
+      {
+        "path": "./skills/context7-docs/SKILL.md"
+      },
+      {
+        "path": "./skills/deepwiki-repo-docs/SKILL.md"
+      }
+    ],
     "mcpServerDefinitionProviders": [
       {
         "id": "fangfuzha/context7",
@@ -105,6 +114,16 @@
         "category": "%command.category%"
       },
       {
+        "command": "my-vscode-extension.skills.import",
+        "title": "%command.skills.import.title%",
+        "category": "%command.skills.category%"
+      },
+      {
+        "command": "my-vscode-extension.skills.checkUpdates",
+        "title": "%command.skills.checkUpdates.title%",
+        "category": "%command.skills.category%"
+      },
+      {
         "command": "my-vscode-extension.context7.useTokenMode",
         "title": "%command.context7.useTokenMode.title%",
         "category": "%command.context7.category%"
@@ -124,6 +143,33 @@
         "title": "%command.github.openInGitHub.title%",
         "category": "%command.github.category%",
         "icon": "$(link-external)"
+      },
+      {
+        "command": "my-vscode-extension.github.copyLink",
+        "title": "%command.github.copyLink.title%",
+        "category": "%command.github.category%"
+      },
+      {
+        "command": "my-vscode-extension.github.openPullRequest",
+        "title": "%command.github.openPullRequest.title%",
+        "category": "%command.github.category%"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "my-vscode-extension.github.openInGitHub",
+        "key": "ctrl+l g",
+        "mac": "cmd+l g"
+      },
+      {
+        "command": "my-vscode-extension.github.copyLink",
+        "key": "ctrl+l c",
+        "mac": "cmd+l c"
+      },
+      {
+        "command": "my-vscode-extension.github.openPullRequest",
+        "key": "ctrl+l p",
+        "mac": "cmd+l p"
       }
     ],
     "menus": {
@@ -171,6 +217,14 @@
           "command": "my-vscode-extension.github.openInGitHub",
           "when": "resourceScheme == file",
           "group": "navigation"
+        },
+        {
+          "command": "my-vscode-extension.github.copyLink",
+          "when": "resourceScheme == file"
+        },
+        {
+          "command": "my-vscode-extension.github.openPullRequest",
+          "when": "resourceScheme == file"
         }
       ]
     },
@@ -199,18 +253,21 @@
     "vscode:prepublish": "pnpm run package",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "package": "node esbuild.js --production",
-    "package:dev": "node esbuild.js",
-    "watch:bundle": "node esbuild.js --watch",
+    "build:css": "node scripts/build-panel-css.mjs",
+    "package": "node scripts/build-panel-css.mjs && node esbuild.js --production",
+    "package:dev": "node scripts/build-panel-css.mjs && node esbuild.js",
+    "watch:bundle": "node scripts/build-panel-css.mjs && node esbuild.js --watch",
     "vsix": "vsce package --no-dependencies",
+    "vsce:ls": "vsce ls --tree --no-dependencies",
     "typecheck": "tsc -p ./ --noEmit"
   },
   "devDependencies": {
-    "@picocss/pico": "^2.1.1",
+    "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/vscode": "^1.144.0",
     "@vscode/vsce": "^4.1.0",
     "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.3.2"

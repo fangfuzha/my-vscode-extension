@@ -18,5 +18,10 @@
   "command.highlight.category": "选区高亮",
   "command.highlight.clear.title": "清除选区高亮",
   "command.github.category": "GitHub",
-  "command.github.openInGitHub.title": "在 GitHub 打开"
+  "command.github.openInGitHub.title": "在 GitHub 打开",
+  "command.github.copyLink.title": "复制 GitHub 链接到剪贴板",
+  "command.github.openPullRequest.title": "打开拉取请求页面",
+  "command.skills.import.title": "从 git 仓库导入技能",
+  "command.skills.checkUpdates.title": "检查已导入技能的更新",
+  "command.skills.category": "技能"
 }

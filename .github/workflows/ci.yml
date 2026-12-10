@@ -40,8 +40,14 @@ jobs:
       - name: Verify GitHub link helpers
         run: node scripts/check-github.mjs
 
+      - name: Verify DeepWiki endpoint resolution
+        run: node scripts/check-deepwiki.mjs
+
+      - name: Verify skill source parsing
+        run: node scripts/check-skills.mjs
+
       - name: Build bundle
         run: pnpm run package
 
       - name: Verify packaged file list
-        run: pnpm exec vsce ls --tree --no-dependencies
+        run: pnpm run vsce:ls

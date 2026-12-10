@@ -9,17 +9,20 @@ const html = fs.readFileSync(path.join(root, 'media', 'panel.html'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'src', 'config', 'schema.ts'), 'utf8');
 
 // schema.ts 里不同层级用缩进区分：分区 id 缩进 4，字段 key 与操作 id 缩进 8
-const sectionIds = [...schema.matchAll(/^ {4}id: '([^']+)'/gm)].map((m) => m[1]);
-const fieldKeys = [...schema.matchAll(/^ {8}key: '([^']+)'/gm)].map((m) => m[1]);
-const actionIds = [...schema.matchAll(/^ {8}id: '([^']+)'/gm)].map((m) => m[1]);
-const actionNames = [...schema.matchAll(/action: '([^']+)'/g)].map((m) => m[1]);
+// 分区、字段、动作都只从 SECTIONS 块里解析，
+// NAV_GROUPS 里的 id 与分区同名空间，必须排除在外。
+const sectionsBlock = schema.slice(schema.indexOf('export const SECTIONS'));
+const sectionIds = [...sectionsBlock.matchAll(/^ {4}id: '([^']+)'/gm)].map((m) => m[1]);
+const fieldKeys = [...sectionsBlock.matchAll(/^ {8}key: '([^']+)'/gm)].map((m) => m[1]);
+const actionIds = [...sectionsBlock.matchAll(/^ {8}id: '([^']+)'/gm)].map((m) => m[1]);
+const actionNames = [...sectionsBlock.matchAll(/action: '([^']+)'/g)].map((m) => m[1]);
 
 // 分组：groups 数组里的 { id, title }，以及字段上的 group 属性。
 // 分组 id 必须落在某个分区里，字段的 group 也必须属于它所在的分区。
 const groupSection = new Map();
 const fieldGroup = new Map();
 {
-  const lines = schema.split('\n');
+  const lines = sectionsBlock.split('\n');
   let currentSection = '';
   let currentField = '';
   for (const line of lines) {
@@ -64,11 +67,93 @@ const fieldSection = new Map();
   }
 }
 
+// 侧栏分组：schema.ts 里的 NAV_GROUPS（id + 成员分区）
+const navGroups = [...schema.matchAll(/id: '([^']+)',\s*title:[^\n]*,\s*sections:\s*\[([^\]]*)\]/g)].map(
+  (match) => ({
+    id: match[1],
+    sections: [...match[2].matchAll(/'([^']+)'/g)].map((item) => item[1])
+  })
+);
+const navGroupIds = navGroups.map((group) => group.id);
+
+// 分区里的说明条目：section.<分区>.detail.<detailId>
+const sectionDetails = new Map();
+{
+  const lines = sectionsBlock.split('\n');
+  let currentSection = '';
+  for (const line of lines) {
+    const sectionMatch = /^ {4}id: '([^']+)'/.exec(line);
+    if (sectionMatch) {
+      currentSection = sectionMatch[1];
+      continue;
+    }
+    const detailMatch = /^ {8}detailId: '([^']+)'/.exec(line);
+    if (detailMatch && currentSection) {
+      if (!sectionDetails.has(currentSection)) {
+        sectionDetails.set(currentSection, new Set());
+      }
+      sectionDetails.get(currentSection).add(detailMatch[1]);
+    }
+  }
+}
+
 const dataKeys = [...new Set([...html.matchAll(/data-key="([^"]+)"/g)].map((m) => m[1]))];
 const dataActions = [...new Set([...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]))];
 const tokens = [...new Set([...html.matchAll(/\{\{([\w.]+)\}\}/g)].map((m) => m[1]))];
 
 const problems = [];
+
+// 侧栏分组：HTML 里 data-nav-group 的成员必须与 schema 的 NAV_GROUPS 完全一致
+const htmlNavGroups = [...html.matchAll(/data-nav-group="([^"]+)"([\s\S]*?)<\/div>/g)].map((match) => ({
+  id: match[1],
+  sections: [...match[2].matchAll(/data-nav="([^"]+)"/g)].map((item) => item[1])
+}));
+if (htmlNavGroups.length !== navGroups.length) {
+  problems.push(
+    'HTML 的侧栏分组数量 (' + htmlNavGroups.length + ') 与 schema 的 NAV_GROUPS (' + navGroups.length + ') 不一致'
+  );
+}
+for (const group of navGroups) {
+  const inHtml = htmlNavGroups.find((item) => item.id === group.id);
+  if (!inHtml) {
+    problems.push('侧栏分组 ' + group.id + ' 在 HTML 里不存在');
+    continue;
+  }
+  if (inHtml.sections.join(',') !== group.sections.join(',')) {
+    problems.push(
+      '侧栏分组 ' + group.id + ' 的分区不一致：HTML ' + inHtml.sections.join(',') +
+      '，schema ' + group.sections.join(',')
+    );
+  }
+}
+for (const section of sectionIds) {
+  const inNav = navGroups.some((group) => group.sections.includes(section));
+  if (!inNav) {
+    problems.push('分区 ' + section + ' 没有出现在任何侧栏分组里');
+  }
+}
+
+// 面板 HTML 里用到的每个类名都必须在产物 CSS 里有对应规则。
+// 这是「改了 HTML 忘了重新构建 CSS」最直接的拦网手段。
+const builtCss = fs.readFileSync(path.join(root, 'media', 'panel.css'), 'utf8');
+
+function escapeClass(name) {
+  return name.replace(/[^a-zA-Z0-9_-]/g, (char) => '\\' + char);
+}
+
+const htmlClasses = new Set();
+for (const match of html.matchAll(/class="([^"]+)"/g)) {
+  for (const name of match[1].split(/\s+/)) {
+    if (name) {
+      htmlClasses.add(name);
+    }
+  }
+}
+for (const name of htmlClasses) {
+  if (!builtCss.includes('.' + escapeClass(name))) {
+    problems.push('HTML 里的类 ' + name + ' 在 media/panel.css 里没有对应规则，请重新执行 pnpm run build:css');
+  }
+}
 
 for (const key of dataKeys) {
   if (!fieldKeys.includes(key)) {
@@ -95,13 +180,14 @@ for (const [key, groupId] of fieldGroup) {
 
 const STATIC_TOKENS = [
   'cspSource',
-  'picoUri',
   'title',
   'styleUri',
   'scriptUri',
   'heading',
   'button.save.label',
-  'button.reset.label'
+  'button.reset.label',
+  'search.placeholder',
+  'search.empty'
 ];
 
 for (const token of tokens) {
@@ -133,6 +219,23 @@ for (const token of tokens) {
   if (match) {
     if (!actionIds.includes(match[1])) {
       problems.push('占位符 ' + token + ' 指向不存在的操作 ' + match[1]);
+    }
+    continue;
+  }
+  match = /^section\.(.+)\.detail\.(.+)$/.exec(token);
+  if (match) {
+    const [, sectionId, detailId] = match;
+    if (!sectionIds.includes(sectionId)) {
+      problems.push('占位符 ' + token + ' 指向不存在的分区 ' + sectionId);
+    } else if (!sectionDetails.get(sectionId)?.has(detailId)) {
+      problems.push('占位符 ' + token + ' 指向不存在的说明条目 ' + detailId);
+    }
+    continue;
+  }
+  match = /^nav\.([^.]+)\.title$/.exec(token);
+  if (match) {
+    if (!navGroupIds.includes(match[1])) {
+      problems.push('占位符 ' + token + ' 指向不存在的侧栏分组 ' + match[1]);
     }
     continue;
   }

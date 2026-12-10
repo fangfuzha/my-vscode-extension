@@ -84,7 +84,22 @@ third_party/                第三方源码的本地参考副本（不参与打�
   `node scripts/check-panel.mjs` 会校验两者一致（CI 也会跑）
 - 分区可以用 `groups` 给字段分组（小标题），字段用 `group: '<id>'` 归属；
   校验脚本会检查分组归属与 `{{group.<section>.<group>.title}}` 占位符
-- `media/panel.js` 里唯一的建节点场景是填充许可证下拉（数据来自 API），其余一律不动 DOM 结构
+- `media/panel.js` 里只有两处会动 DOM：填充许可证下拉（数据来自 API），
+  以及克隆 `<template id="skill-item-template">` 渲染技能列表；
+  其余一律不动 DOM 结构
+- **样式底座是 Tailwind CSS v4**：源文件 `src/styles/panel.css`，产物 `media/panel.css`
+  - `media/panel.css` 是**构建产物**，不要手改；改完 HTML 里的类名必须跑 `pnpm run build:css`
+  - 构建脚本 `scripts/build-panel-css.mjs` 用 Node 跑 Tailwind CLI，并校验产物存在
+  - 源文件用 `@import 'tailwindcss' source(none)` 关掉自动扫描 + `@source '../../media/panel.html'` 显式指定范围，
+    两行都不能删：自动扫描不覆盖 `media/`，打开它又会让产物随仓库漂移
+  - 产物进版本库并随扩展打包（`files` 含 `media/**`），运行时不依赖 Tailwind、不联网
+- 面板外观遵循 Apple HIG：左侧分组侧栏 + 搜索、分组表单卡片、macOS 开关、底部吸底操作条；
+  复选框仍是原生 `input[type=checkbox][data-key]`，只换外观，`panel.js` 的取值逻辑不变
+- 设计令牌在 `src/styles/panel.css` 的 `@theme inline`：颜色映射 `--vscode-*` 变量，
+  面板始终跟随用户主题；`inline` 保证工具类里直接写 `var()`
+- 侧栏分组由 `src/config/schema.ts` 的 `NAV_GROUPS` 定义（id / 标题 / 成员分区），
+  校验脚本会比对 HTML 的 `data-nav-group` 与它是否一致，
+  并检查 HTML 里的每个类名在产物 CSS 里都有规则（防止忘了重新构建 CSS）
 
 ## 配置存储与同步
 
@@ -108,7 +123,47 @@ third_party/                第三方源码的本地参考副本（不参与打�
 - 响应头 `x-ratelimit-remaining` 为 0、缺失、或状态 429 时判定为限流
   （实测 GitHub 的 403 有时完全不带限流响应头）
 
+## Skill 导入
+
+- 模块在 `src/skills/`：`source.ts`（链接与 frontmatter 解析，纯函数）、
+  `git.ts`（git CLI）、`install.ts`（落盘与标记文件）、`manager.ts`（编排）
+- 支持的链接：仓库主页、`tree/<branch>/<path>` 子目录、GitLab 的 `/-/tree/`、SSH `git@host:owner/repo.git`
+- 装到 `~/.agents/skills/<name>/`；目录里写 `.vscode-skill.json` 标记，
+  **只更新/移除带标记的目录**，不碰用户自己放的同名技能
+- 导入记录存在 `globalState` 的 `skills.imports`，该键在 `SYNC_KEYS` 里显式列出，
+  所以同步的是**链接**，内容由每台机器自己拉
+- 更新检测用 `git ls-remote` 比对 commit（任意 host、SSH 都行，不消耗 API 配额）
+- SKILL.md 的 `name` 必须合法且与目录名一致，否则 Copilot 会静默不加载，导入时要拦下来
+- 纯函数改动后跑 `pnpm run compile && node scripts/check-skills.mjs`
+- 扩展自带两个技能（`skills/<name>/SKILL.md`），用 `contributes.chatSkills` 贡献点静态贡献：
+  - VS Code **没有**稳定的运行时注册技能 API，`vscode.chat.registerSkillProvider()` 是提案接口
+    （`vscode.proposed.chatPromptFiles`），稳定版不能启用，不适合发布
+  - 目录名必须与 SKILL.md 的 `name` 一致；`package.json` 的 `files` 必须含 `skills/**`
+
+## MCP 服务器（Context7 / DeepWiki）
+
+- 两个 MCP 服务器定义在 `src/context7/mcp.ts` 与 `src/deepwiki/mcp.ts`，
+  端点解析的纯函数放在 `src/deepwiki/connection.ts`（不依赖 vscode，可单测）
+- DeepWiki 端点：
+  - 公开 `https://mcp.deepwiki.com/mcp`（无需认证，只能读公开仓库）
+  - Devin `https://mcp.devin.ai/mcp`（需要 `Authorization: Bearer <key>`，
+    企业级密钥与个人访问令牌还要 `X-Org-Id: <org id>`；
+    组织作用域的 service user key 会自动解析组织，不需要该头）
+- **Devin 模式下没有 API key 就回退到公开端点**，不要发残缺请求；
+  面板底部状态行要显示当前实际生效的端点与原因
+- 状态由扩展侧算好再传给 webview，**请求头绝不进 webview**（里面有 API key）
+- 端点选择逻辑改动后跑 `pnpm run compile && node scripts/check-deepwiki.mjs`
+
 ## 打包内容控制
+
+- **所有 vsce 调用必须带 `--no-dependencies`**（`pnpm run vsix`、`pnpm run vsce:ls` 已带）
+  - 原因：vsce 的依赖探测会执行 `npm list --production --parseable --depth=99999`，
+    这个深层遍历会把**嵌套包自己的 devDependencies**（如 svgo 的 eslint / playwright / vitest）
+    报成 missing，把根项目的 devDependencies 报成 invalid，命令直接以 ELSPROBLEMS 失败。
+    pnpm 与 npm 扁平布局下都复现，与 npm 版本、布局都无关。
+  - 本项目也不需要它：运行时依赖已被 esbuild 打进 `dist/extension.js`（只 external `vscode`），
+    扩展不需要随包携带 node_modules
+  - 本地要列打包内容时用 `pnpm run vsce:ls`，不要手敲 `vsce ls`
 
 - 用 `package.json` 的 `files` 字段做**白名单**，不使用 `.vscodeignore`
   （vsce 要求二者互斥；同时存在会直接报错）
@@ -163,3 +218,6 @@ third_party/                第三方源码的本地参考副本（不参与打�
 - 新增功能模块时，同步在 `docs/` 下补一篇按模块组织的说明文档
 - 运行期诊断信息统一写进输出面板（`src/logger.ts` 的 `logInfo` / `logWarn` / `logError`），
   不要用 `console.log`
+- `.gitignore` 采用**显式放行**（白名单）策略：根目录下的一切先忽略，
+  只逐条放行需要入库的目录与文件。新增顶层目录或文件时，
+  必须补一条 `!/` 放行规则，否则不会被提交

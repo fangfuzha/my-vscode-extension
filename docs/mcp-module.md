@@ -8,6 +8,7 @@ MCP（Model Context Protocol）相关能力统一放在这一篇里说明。扩�
 ```
 src/context7/mcp.ts   Context7 MCP 服务器的定义与认证
 src/deepwiki/mcp.ts   DeepWiki MCP 服务器的定义与认证
+src/deepwiki/connection.ts   DeepWiki / Devin 端点解析（纯函数，不依赖 vscode）
 ```
 
 两个文件结构对称，各自导出一个 `register*Mcp(context, store)`，返回 `{ refresh }`，
@@ -100,13 +101,51 @@ token 模式在构造请求头之前会先校验密钥是否仍然可用：
 | 模式 | 地址 | 认证头 |
 | --- | --- | --- |
 | public（默认） | `https://mcp.deepwiki.com/mcp` | 无 |
-| devin | `https://mcp.devin.ai/mcp` | `Authorization: Bearer <Devin API key>` |
+| devin（有密钥） | `https://mcp.devin.ai/mcp` | `Authorization: Bearer <Devin API key>`，有组织 ID 时再加 `X-Org-Id: <org id>` |
+| devin（没密钥） | 回退到 `https://mcp.deepwiki.com/mcp` | 无 |
+
+端点选择逻辑在 `src/deepwiki/connection.ts` 的 `resolveDeepWikiConnection()`，
+是纯函数，脱离扩展宿主也能测：`pnpm run compile && node scripts/check-deepwiki.mjs`。
 
 ### 密钥存放
 
 Devin API key 存在 `context.secrets`（键名 `deepwiki.apiKey`），
 面板里是密码输入框，清空即删除。面板的 **Get Devin API key** 按钮会打开
-`https://app.devin.ai/settings/api-keys`。
+`https://app.devin.ai/settings/api-keys`（组织 ID 也在这个页面顶部）。
+
+组织 ID 存在 `globalState`（键名 `deepwiki.orgId`），面板里是普通文本框。
+
+### 组织 ID（X-Org-Id）
+
+按官方文档（docs.devin.ai/work-with-devin/devin-mcp）：
+
+| 密钥类型 | 前缀 | 是否需要 `X-Org-Id` |
+| --- | --- | --- |
+| 组织作用域的 service user key | `cog_` | 不需要，组织会自动解析 |
+| 企业级 service user key / 个人访问令牌 | `cog_` | 需要 |
+| 旧版 API key | `apk_` / `apk_user_` | 只支持仓库文档类工具 |
+
+所以组织 ID 是**可选**的：填了就发 `X-Org-Id`，没填就只带 `Authorization`。
+
+### 没有密钥时的回退
+
+Devin 模式下如果没填 API key，扩展**不会**配一个残缺的请求出去，而是回退到公开的
+`https://mcp.deepwiki.com/mcp`：功能不中断，只是能力范围退回「只能读公开仓库」。
+面板上会显示当前实际生效的端点与原因（见下）。
+
+### 生效状态
+
+面板的 DeepWiki 分区底部有一行状态，显示当前实际连的是哪个端点：
+
+| 状态 | 面板文案 |
+| --- | --- |
+| public 模式 | 正在使用公开的 DeepWiki 端点（仅公开仓库） |
+| devin 模式 + 密钥 + 组织 ID | 正在使用 Devin MCP，并已指定组织 |
+| devin 模式 + 密钥，无组织 ID | 正在使用 Devin MCP。未设置组织 ID，只有组织作用域的 service user key 可用 |
+| devin 模式，无密钥 | 未配置 Devin API 密钥，已改用公开的 DeepWiki 端点（仅公开仓库） |
+
+状态由扩展侧算好再传给 webview（`src/panel/panel.ts` 的 `deepWikiPayload()`），
+**请求头不会传给 webview**——里面含 API key。
 
 ### 刷新机制
 
@@ -131,7 +170,8 @@ Devin API key 存在 `context.secrets`（键名 `deepwiki.apiKey`），
 | `context7.authMode` | select | `token` | globalState | `token` 或 `oauth` |
 | `context7.apiKey` | password | 空 | secrets | Context7 API key，可留空走匿名访问 |
 | `deepwiki.authMode` | select | `public` | globalState | `public` 或 `devin` |
-| `deepwiki.apiKey` | password | 空 | secrets | Devin API key，devin 模式必需 |
+| `deepwiki.apiKey` | password | 空 | secrets | Devin API key，devin 模式必需；留空则回退公开端点 |
+| `deepwiki.orgId` | text | 空 | globalState | Devin 组织 ID，可选，企业级密钥与个人访问令牌需要 |
 
 ## 故障排查
 
@@ -141,4 +181,6 @@ Devin API key 存在 `context.secrets`（键名 `deepwiki.apiKey`），
 | Context7 报 401 | 密钥被拒，扩展会自动降级为匿名访问并弹警告 |
 | Context7 校验总是 `unknown` | 网络不通或上游无响应，10 秒超时后会退回匿名访问 |
 | DeepWiki 私有仓库取不到 | 切到 devin 模式并填写有效的 Devin API key |
+| 配了密钥仍连的是公开端点 | 面板状态行会提示「未配置 Devin API 密钥」，检查密钥输入框是否已保存 |
+| Devin 报组织相关错误 | 企业级密钥或 PAT 需要填组织 ID（`X-Org-Id`），组织作用域密钥不需要 |
 | 改了密钥但连接没变 | 密钥变更会触发 `refresh()`；仍不生效时重启窗口 |

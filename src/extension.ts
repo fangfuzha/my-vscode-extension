@@ -15,6 +15,7 @@ import {
 import { registerSvgModule } from './svg';
 import { registerHighlightModule } from './highlight';
 import { registerGitHubModule } from './github';
+import { registerSkillsModule } from './skills/manager';
 
 export function activate(context: vscode.ExtensionContext): void {
   initLogger(context);
@@ -38,6 +39,7 @@ function activateFeatures(context: vscode.ExtensionContext): void {
   const svgModule = registerSvgModule(context, store);
   const highlightModule = registerHighlightModule(context, store);
   const githubModule = registerGitHubModule(context, store);
+  const skillsModule = registerSkillsModule(context);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   status.command = 'my-vscode-extension.openManager';
   context.subscriptions.push(status);
@@ -51,14 +53,56 @@ function activateFeatures(context: vscode.ExtensionContext): void {
   updateStatus();
   void context7Mcp.refresh();
 
+  // 技能：先读记录，稍后再去查更新，不阻塞激活
+  void skillsModule.refresh().then(() => skillsModule.checkForUpdates());
+
   const deps = {
     store,
     getToken: getSessionToken,
     onSettingsChanged: updateStatus,
+    getDeepWikiStatus: () => deepWikiMcp.getStatus(),
+    getSkillsPayload: () => skillsModule.getPayload(),
+    onSkillAction: async (
+      action: string,
+      payload: {
+        id?: string;
+        url?: string;
+        subdir?: string;
+        branch?: string;
+        value?: boolean;
+      }
+    ) => {
+      switch (action) {
+        case 'import':
+          await skillsModule.importSkill(payload.url ?? '', payload.subdir, payload.branch);
+          break;
+        case 'update':
+          if (payload.id) {
+            await skillsModule.update(payload.id);
+          }
+          break;
+        case 'remove':
+          if (payload.id) {
+            await skillsModule.remove(payload.id);
+          }
+          break;
+        case 'autoUpdate':
+          if (payload.id) {
+            await skillsModule.setAutoUpdate(payload.id, Boolean(payload.value));
+          }
+          break;
+        case 'check':
+          await skillsModule.checkForUpdates();
+          break;
+        default:
+          break;
+      }
+    },
     runAction: async (action: string): Promise<void> => {
       switch (action) {
         case 'loadLicenses':
-          await loadLicenseOptions(deps);
+          // 手动刷新：忽略缓存强制重新拉取
+          await loadLicenseOptions(deps, true);
           break;
         case 'addLicense':
           await addLicense(deps, false);
@@ -95,6 +139,19 @@ function activateFeatures(context: vscode.ExtensionContext): void {
         case 'clearHighlight':
           highlightModule.clear();
           break;
+        case 'showLog':
+          showLog();
+          break;
+        case 'importSkill':
+          await skillsModule.importSkill(
+            store.get<string>('skills.source'),
+            store.get<string>('skills.subdir'),
+            store.get<string>('skills.branch')
+          );
+          break;
+        case 'checkSkillUpdates':
+          await skillsModule.checkForUpdates();
+          break;
 
         case 'openDeepWikiApiKeys':
           await vscode.env.openExternal(
@@ -122,6 +179,12 @@ function activateFeatures(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand('my-vscode-extension.showLog', () => {
       showLog();
+    }),
+    vscode.commands.registerCommand('my-vscode-extension.skills.import', () =>
+      openManagerPanel(context, deps)
+    ),
+    vscode.commands.registerCommand('my-vscode-extension.skills.checkUpdates', async () => {
+      await skillsModule.checkForUpdates();
     })
   );
 

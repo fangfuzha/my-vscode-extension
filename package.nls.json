@@ -18,5 +18,10 @@
   "command.highlight.category": "Highlight",
   "command.highlight.clear.title": "Clear Selection Highlight",
   "command.github.category": "GitHub",
-  "command.github.openInGitHub.title": "Open in GitHub"
+  "command.github.openInGitHub.title": "Open in GitHub",
+  "command.github.copyLink.title": "Copy GitHub link to clipboard",
+  "command.github.openPullRequest.title": "Open Pull Request",
+  "command.skills.import.title": "Import a skill from a git repository",
+  "command.skills.checkUpdates.title": "Check imported skills for updates",
+  "command.skills.category": "Skills"
 }

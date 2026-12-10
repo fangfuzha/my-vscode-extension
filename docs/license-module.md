@@ -135,9 +135,14 @@ src/license/
 
 ### 8. 管理面板的联动
 
-「Load license list」按钮会调用 `GET /licenses`，把结果通过
+面板打开时（webview 发来 `ready`）会自动调用 `GET /licenses`，把结果通过
 `postMessage({ type: 'licenses', items })` 送到面板，填进许可证下拉框。
 这是 `media/panel.js` 里唯一创建 DOM 节点的地方（其余只填值不改结构）。
+
+**缓存**：GitHub 匿名 API 只有 60 次/小时/IP，所以列表在会话内缓存
+（`src/panel/panel.ts` 的 `licenseCache`）。再次打开面板直接用缓存；
+「Refresh license list」按钮传 `force = true` 忽略缓存重新拉取，
+用于限流后重试或手动刷新。
 
 失败时通过 `postMessage({ type: 'error', message })` 回传可读的错误文案，
 限流错误会显示重置时间或提示登录。
@@ -146,7 +151,7 @@ src/license/
 
 | Key | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `license.default` | select | 空 | 默认许可证，需先加载列表才能选 |
+| `license.default` | select | 空 | 默认许可证，列表自动加载 |
 | `license.author` | text | 空 | 留空则用 `git config user.name` |
 | `license.year` | text | 空 | 留空则用首次提交年份 |
 | `license.filename` | text | `LICENSE` | 自定义文件名 |

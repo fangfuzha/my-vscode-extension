@@ -1,28 +1,36 @@
 import * as vscode from 'vscode';
 
 import { SettingsStore } from '../config/store';
-
-type DeepWikiAuthMode = 'public' | 'devin';
+import {
+  DeepWikiAuthMode,
+  DeepWikiStatus,
+  deepWikiVersion,
+  resolveDeepWikiConnection
+} from './connection';
 
 export interface DeepWikiMcp {
   refresh: () => Promise<void>;
+  /** 当前实际生效的端点状态，面板用它显示「到底连的是哪个」。 */
+  getStatus: () => DeepWikiStatus;
 }
-
-const publicServerUrl = 'https://mcp.deepwiki.com/mcp';
-const authenticatedServerUrl = 'https://mcp.devin.ai/mcp';
 
 export function registerDeepWikiMcp(
   context: vscode.ExtensionContext,
   store: SettingsStore
 ): DeepWikiMcp {
   const definitionsChanged = new vscode.EventEmitter<void>();
+
   let authMode: DeepWikiAuthMode =
     store.get<string>('deepwiki.authMode') === 'devin' ? 'devin' : 'public';
   let apiKey = '';
+  let orgId = store.get<string>('deepwiki.orgId').trim();
+  let resolution = resolveDeepWikiConnection(authMode, apiKey, orgId);
 
   const refresh = async (): Promise<void> => {
     authMode = store.get<string>('deepwiki.authMode') === 'devin' ? 'devin' : 'public';
     apiKey = (await context.secrets.get('deepwiki.apiKey'))?.trim() ?? '';
+    orgId = store.get<string>('deepwiki.orgId').trim();
+    resolution = resolveDeepWikiConnection(authMode, apiKey, orgId);
     definitionsChanged.fire();
   };
 
@@ -38,23 +46,24 @@ export function registerDeepWikiMcp(
     vscode.lm.registerMcpServerDefinitionProvider('fangfuzha/deepwiki', {
       onDidChangeMcpServerDefinitions: definitionsChanged.event,
       provideMcpServerDefinitions(): vscode.McpServerDefinition[] {
-        const authenticated = authMode === 'devin';
         return [
           new vscode.McpHttpServerDefinition(
             'DeepWiki',
-            vscode.Uri.parse(authenticated ? authenticatedServerUrl : publicServerUrl),
-            authenticated && apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
-            `${authMode}:${authenticated && apiKey ? 'configured' : 'anonymous'}`
+            vscode.Uri.parse(resolution.url),
+            resolution.headers,
+            deepWikiVersion(resolution.status, apiKey)
           )
         ];
       },
       resolveMcpServerDefinition(server: vscode.McpHttpServerDefinition) {
-        server.headers =
-          authMode === 'devin' && apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+        server.headers = resolution.headers;
         return server;
       }
     })
   );
 
-  return { refresh };
+  return {
+    refresh,
+    getStatus: () => resolution.status
+  };
 }

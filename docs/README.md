@@ -10,7 +10,9 @@
 | [json5-module.md](./json5-module.md) | `syntaxes/` | JSON5 2.x 语法高亮：grammar、语言配置与自测脚本 |
 | [license-module.md](./license-module.md) | `src/license/` | LICENSE 文件生成：API、命令、git 推断、模板替换与写盘 |
 | [github-module.md](./github-module.md) | `src/github/` | 在浏览器中打开当前文件在 GitHub 上的链接（含行号定位） |
+| [skills-module.md](./skills-module.md) | `src/skills/` | 从 git 仓库导入 Agent 技能：链接解析、落盘、更新检查与同步 |
 | [panel-localization.md](./panel-localization.md) | `src/panel/`、`media/panel.*` | 管理面板的双语实现：文案从哪来、为什么不改成面板自译 |
+| [panel-ui.md](./panel-ui.md) | `media/panel.*`、`src/styles/` | 管理面板的界面实现：Tailwind 构建流水线、设计令牌、开关/侧栏分组/搜索 |
 
 ## 模块与配置的对应关系
 
@@ -35,7 +37,9 @@
 | Highlight | [highlight-module.md](./highlight-module.md) |
 | JSON5 语法高亮 | [json5-module.md](./json5-module.md) |
 | GitHub account | [license-module.md](./license-module.md#github-账号与限流)（许可证列表的取数依赖它） |
-| GitHub links | [github-module.md](./github-module.md) |
+| 在 GitHub 打开 | [github-module.md](./github-module.md) |
+| Skills（导入技能） | [skills-module.md](./skills-module.md) |
+| JSON5 语法高亮 | [json5-module.md](./json5-module.md) |
 
 ## 诊断日志
 

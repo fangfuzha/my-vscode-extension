@@ -1,17 +1,41 @@
 import * as vscode from 'vscode';
 
 import { SettingsStore } from '../config/store';
-import { SECTIONS } from '../config/schema';
+import { NAV_GROUPS, SECTIONS } from '../config/schema';
+import { DeepWikiStatus } from '../deepwiki/connection';
+import type { SkillsPayload } from '../skills/manager';
 import { fetchAllLicenses, getSessionAccount, RateLimitError, signOut } from '../license/api';
 import { LicenseItem } from '../license/types';
 
 let panel: vscode.WebviewPanel | undefined;
+
+/**
+ * 许可证列表缓存。
+ * GitHub 匿名 API 只有 60 次/小时，自动拉取必须缓存，
+ * 否则每开一次面板就消耗一次配额。
+ */
+let licenseCache: LicenseItem[] | undefined;
 
 export interface ManagerDeps {
   store: SettingsStore;
   getToken: (interactive: boolean) => Promise<string | undefined>;
   onSettingsChanged: () => void;
   runAction: (action: string) => Promise<void>;
+  /** DeepWiki 当前实际生效的端点状态。 */
+  getDeepWikiStatus: () => DeepWikiStatus;
+  /** 面板要显示的技能数据。 */
+  getSkillsPayload: () => SkillsPayload;
+  /** 处理面板发来的技能操作。 */
+  onSkillAction: (
+    action: string,
+    payload: {
+      id?: string;
+      url?: string;
+      subdir?: string;
+      branch?: string;
+      value?: boolean;
+    }
+  ) => Promise<void>;
 }
 
 function escapeHtml(value: string): string {
@@ -29,6 +53,10 @@ function buildTokens(): Record<string, string> {
     tokens[`section.${section.id}.title`] = section.title;
     if (section.description) {
       tokens[`section.${section.id}.description`] = section.description;
+    }
+
+    for (const detail of section.details ?? []) {
+      tokens[`section.${section.id}.detail.${detail.detailId}`] = detail.text;
     }
 
     for (const group of section.groups ?? []) {
@@ -54,6 +82,18 @@ function buildTokens(): Record<string, string> {
   tokens['heading'] = vscode.l10n.t('Manager');
   tokens['button.save.label'] = vscode.l10n.t('Save');
   tokens['button.reset.label'] = vscode.l10n.t('Reset');
+  tokens['search.placeholder'] = vscode.l10n.t('Search settings');
+  tokens['search.empty'] = vscode.l10n.t('No matching settings');
+
+  for (const group of NAV_GROUPS) {
+    tokens[`nav.${group.id}.title`] = group.title;
+  }
+  tokens['search.placeholder'] = vscode.l10n.t('Search settings');
+  tokens['search.empty'] = vscode.l10n.t('No matching settings');
+
+  for (const group of NAV_GROUPS) {
+    tokens[`nav.${group.id}.title`] = group.title;
+  }
 
   return tokens;
 }
@@ -81,12 +121,10 @@ async function renderHtml(
     vscode.Uri.joinPath(extensionUri, 'media', 'panel.html')
   );
   const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'panel.css'));
-  const picoUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'pico.min.css'));
   const jsUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'panel.js'));
 
   const tokens: Record<string, string> = {
     cspSource: webview.cspSource,
-    picoUri: picoUri.toString(),
     styleUri: cssUri.toString(),
     scriptUri: jsUri.toString(),
     ...buildTokens()
@@ -95,6 +133,37 @@ async function renderHtml(
   return new TextDecoder()
     .decode(template)
     .replace(/\{\{([\w.]+)\}\}/g, (match, key: string) => escapeHtml(tokens[key] ?? ''));
+}
+
+/**
+ * DeepWiki 生效状态。
+ *
+ * 只把状态带给面板，绝不把请求头带过去——请求头里有 API key。
+ */
+function deepWikiPayload(status: DeepWikiStatus): Record<string, unknown> {
+  let text: string;
+  if (status.target === 'devin') {
+    text = status.hasOrgId
+      ? vscode.l10n.t('Using Devin MCP with the configured organization.')
+      : vscode.l10n.t(
+          'Using Devin MCP. No organization ID is set, so only organization-scoped service user keys work.'
+        );
+  } else if (status.fallback === 'no-api-key') {
+    text = vscode.l10n.t(
+      'No Devin API key is configured, so the public DeepWiki endpoint is used (public repositories only).'
+    );
+  } else {
+    text = vscode.l10n.t('Using the public DeepWiki endpoint (public repositories only).');
+  }
+
+  return {
+    mode: status.mode,
+    target: status.target,
+    hasApiKey: status.hasApiKey,
+    hasOrgId: status.hasOrgId,
+    fallback: status.fallback,
+    text
+  };
 }
 
 async function currentState(deps: ManagerDeps) {
@@ -106,7 +175,9 @@ async function currentState(deps: ManagerDeps) {
     signedIn,
     authText: signedIn
       ? vscode.l10n.t('Signed in as {0}', account ?? '')
-      : vscode.l10n.t('Not signed in (anonymous API limit: 60 requests/hour)')
+      : vscode.l10n.t('Not signed in (anonymous API limit: 60 requests/hour)'),
+    deepWiki: deepWikiPayload(deps.getDeepWikiStatus()),
+    skills: deps.getSkillsPayload()
   };
 }
 
@@ -145,8 +216,12 @@ export async function openManagerPanel(
           values: next.values,
           signedIn: next.signedIn,
           authText: next.authText,
+          deepWiki: next.deepWiki,
+          skills: next.skills,
           strings: panelStrings()
         });
+        // 面板打开即自动填充许可证列表（带缓存，不重复消耗 API 配额）
+        void loadLicenseOptions(deps);
         break;
       }
       case 'save': {
@@ -159,7 +234,9 @@ export async function openManagerPanel(
         void panel?.webview.postMessage({
           type: 'saved',
           values: await deps.store.getAll(),
-          context7Configured: await deps.store.hasContext7ApiKey()
+          context7Configured: await deps.store.hasContext7ApiKey(),
+          deepWiki: deepWikiPayload(deps.getDeepWikiStatus()),
+          skills: deps.getSkillsPayload()
         });
         break;
       }
@@ -174,12 +251,23 @@ export async function openManagerPanel(
           type: 'saved',
           values: await deps.store.getAll(),
           context7Configured: await deps.store.hasContext7ApiKey(),
+          deepWiki: deepWikiPayload(deps.getDeepWikiStatus()),
+          skills: deps.getSkillsPayload(),
           reset: true
         });
         break;
       }
       case 'action': {
         await deps.runAction(message.action);
+        break;
+      }
+      case 'skillAction': {
+        await deps.onSkillAction(message.action ?? '', message);
+        // 操作完把最新的技能列表推回去
+        void panel?.webview.postMessage({
+          type: 'skills',
+          skills: deps.getSkillsPayload()
+        });
         break;
       }
       default:
@@ -191,18 +279,35 @@ export async function openManagerPanel(
   return panel;
 }
 
-export async function loadLicenseOptions(deps: ManagerDeps): Promise<void> {
+/** 把许可证列表推给 webview。 */
+function postLicenses(items: LicenseItem[]): void {
+  void panel?.webview.postMessage({
+    type: 'licenses',
+    items: items.map((item) => ({
+      key: item.key,
+      spdxId: item.spdx_id ?? item.key,
+      name: item.name
+    }))
+  });
+}
+
+/**
+ * 加载许可证列表。
+ *
+ * @param force 为 true 时忽略缓存强制重新拉取（用于手动刷新）；
+ *             否则优先使用会话内缓存，避免每次打开面板都消耗 GitHub API 配额。
+ */
+export async function loadLicenseOptions(deps: ManagerDeps, force = false): Promise<void> {
+  if (licenseCache && !force) {
+    postLicenses(licenseCache);
+    return;
+  }
+
   try {
     const token = await deps.getToken(false);
     const items: LicenseItem[] = await fetchAllLicenses(token);
-    void panel?.webview.postMessage({
-      type: 'licenses',
-      items: items.map((item) => ({
-        key: item.key,
-        spdxId: item.spdx_id ?? item.key,
-        name: item.name
-      }))
-    });
+    licenseCache = items;
+    postLicenses(items);
   } catch (error) {
     const text =
       error instanceof RateLimitError

@@ -39,15 +39,59 @@ export interface ActionDescriptor {
   variant?: 'primary' | 'secondary';
 }
 
+/** 分区里的说明条目，用来给「没有配置项」的功能页写介绍。 */
+export interface SectionDetailDescriptor {
+  /** 说明条目的 id，占位符为 {{section.<分区>.detail.<detailId>}}。 */
+  detailId: string;
+  text: string;
+}
+
 export interface SectionDescriptor {
   id: string;
   title: string;
   description?: string;
+  /** 说明条目，占位符为 {{section.<id>.detail.<detailId>}}。 */
+  details?: SectionDetailDescriptor[];
   fields?: FieldDescriptor[];
   actions?: ActionDescriptor[];
   groups?: GroupDescriptor[];
   status?: 'auth';
 }
+
+/**
+ * 侧栏导航分组。
+ *
+ * 面板左侧按分组列出分区，分组顺序与成员由这里定义，
+ * scripts/check-panel.mjs 会校验 media/panel.html 里的分组与这里一致。
+ */
+export interface NavGroupDescriptor {
+  id: string;
+  title: string;
+  sections: string[];
+}
+
+export const NAV_GROUPS: NavGroupDescriptor[] = [
+  {
+    id: 'general',
+    title: vscode.l10n.t('General'),
+    sections: ['license', 'svg', 'highlight']
+  },
+  {
+    id: 'ai',
+    title: vscode.l10n.t('AI capabilities'),
+    sections: ['skills', 'context7', 'deepwiki']
+  },
+  {
+    id: 'integration',
+    title: vscode.l10n.t('Integration'),
+    sections: ['github', 'openInGitHub']
+  },
+  {
+    id: 'tooling',
+    title: vscode.l10n.t('Language and diagnostics'),
+    sections: ['json5', 'logs']
+  }
+];
 
 export const SECTIONS: SectionDescriptor[] = [
   {
@@ -59,7 +103,7 @@ export const SECTIONS: SectionDescriptor[] = [
         key: 'license.default',
         type: 'select',
         label: vscode.l10n.t('Default license'),
-        hint: vscode.l10n.t('Load the license list first, then pick a default.'),
+        hint: vscode.l10n.t('The license list is loaded automatically from GitHub.'),
         defaultValue: '',
         dynamicOptions: 'licenses'
       },
@@ -105,7 +149,7 @@ export const SECTIONS: SectionDescriptor[] = [
     actions: [
       {
         id: 'loadLicenses',
-        label: vscode.l10n.t('Load license list'),
+        label: vscode.l10n.t('Refresh license list'),
         action: 'loadLicenses',
         variant: 'secondary'
       },
@@ -356,20 +400,124 @@ export const SECTIONS: SectionDescriptor[] = [
     ]
   },
   {
-    id: 'githubLink',
-    title: vscode.l10n.t('GitHub links'),
+    id: 'openInGitHub',
+    title: vscode.l10n.t('Open in GitHub'),
     description: vscode.l10n.t(
-      'Build a GitHub URL for the current file so you can open it in the browser.'
+      'Build a link to the current file on GitHub, GitLab, Gitea, Bitbucket, VisualStudio.com or a custom host.'
     ),
+    groups: [
+      { id: 'provider', title: vscode.l10n.t('Provider') },
+      { id: 'custom', title: vscode.l10n.t('Custom host') }
+    ],
     fields: [
       {
-        key: 'github.useCommitSha',
-        type: 'checkbox',
-        label: vscode.l10n.t('Always use the commit SHA'),
+        key: 'github.providerType',
+        type: 'select',
+        label: vscode.l10n.t('Provider type'),
         hint: vscode.l10n.t(
-          'Use the last commit instead of the branch name. Branch names containing a slash also fall back to the commit.'
+          'Force a provider instead of detecting it from the remote URL. Use custom for a self-hosted site.'
         ),
-        defaultValue: false
+        defaultValue: 'unknown',
+        group: 'provider',
+        options: [
+          { value: 'unknown', label: vscode.l10n.t('Detect from the remote URL') },
+          { value: 'github', label: 'GitHub' },
+          { value: 'gitlab', label: 'GitLab' },
+          { value: 'gitea', label: 'Gitea' },
+          { value: 'bitbucket', label: 'Bitbucket' },
+          { value: 'visualstudio.com', label: 'VisualStudio.com' },
+          { value: 'custom', label: vscode.l10n.t('Custom') }
+        ]
+      },
+      {
+        key: 'github.providerProtocol',
+        type: 'select',
+        label: vscode.l10n.t('Provider protocol'),
+        hint: vscode.l10n.t('Use http for hosts that do not support https.'),
+        defaultValue: 'https',
+        group: 'provider',
+        options: [
+          { value: 'https', label: 'https' },
+          { value: 'http', label: 'http' }
+        ]
+      },
+      {
+        key: 'github.gitHubDomain',
+        type: 'text',
+        label: vscode.l10n.t('GitHub domain'),
+        hint: vscode.l10n.t('Custom domain for GitHub Enterprise.'),
+        defaultValue: 'github.com',
+        group: 'provider'
+      },
+      {
+        key: 'github.giteaDomain',
+        type: 'text',
+        label: vscode.l10n.t('Gitea domain'),
+        hint: vscode.l10n.t('Custom domain for a self-hosted Gitea.'),
+        defaultValue: 'gitea.io',
+        group: 'provider'
+      },
+      {
+        key: 'github.requireSelectionForLines',
+        type: 'checkbox',
+        label: vscode.l10n.t('Require a selection for line numbers'),
+        hint: vscode.l10n.t(
+          'Only include line numbers in the link when the editor has a selection.'
+        ),
+        defaultValue: false,
+        group: 'provider'
+      },
+      {
+        key: 'github.useCommitShaInUrl',
+        type: 'checkbox',
+        label: vscode.l10n.t('Use the commit path on Gitea'),
+        hint: vscode.l10n.t(
+          'Gitea only: link to commit/<sha> instead of branch/<sha>. Other providers always link to the commit.'
+        ),
+        defaultValue: false,
+        group: 'provider'
+      },
+      {
+        key: 'github.alwaysOpenInDefaultBranch',
+        type: 'checkbox',
+        label: vscode.l10n.t('Always open the default branch'),
+        hint: vscode.l10n.t(
+          'Custom host only: always link to the default pull request branch instead of the current one.'
+        ),
+        defaultValue: false,
+        group: 'custom'
+      },
+      {
+        key: 'github.customProviderPath',
+        type: 'text',
+        label: vscode.l10n.t('Custom provider path'),
+        hint: vscode.l10n.t('Root URL of the self-hosted repository, e.g. https://git.example.com/repos/'),
+        defaultValue: '',
+        group: 'custom'
+      },
+      {
+        key: 'github.customBlobPath',
+        type: 'text',
+        label: vscode.l10n.t('Custom blob path'),
+        hint: vscode.l10n.t('Path segment between the repository and the file, e.g. blob or +.'),
+        defaultValue: '+',
+        group: 'custom'
+      },
+      {
+        key: 'github.customLinePrefix',
+        type: 'text',
+        label: vscode.l10n.t('Custom line prefix'),
+        hint: vscode.l10n.t('Prefix before the line number, e.g. # or #L.'),
+        defaultValue: '#',
+        group: 'custom'
+      },
+      {
+        key: 'github.defaultPullRequestBranch',
+        type: 'text',
+        label: vscode.l10n.t('Default pull request branch'),
+        hint: vscode.l10n.t('Target branch when creating a pull request.'),
+        defaultValue: 'integration',
+        group: 'custom'
       }
     ]
   },
@@ -417,7 +565,7 @@ export const SECTIONS: SectionDescriptor[] = [
         type: 'select',
         label: vscode.l10n.t('DeepWiki connection mode'),
         hint: vscode.l10n.t(
-          'Public mode uses DeepWiki without authentication. Devin mode uses your Devin API key for private repositories.'
+          'Public mode uses DeepWiki without authentication. Devin mode uses your Devin API key for private repositories; without a key it falls back to the public endpoint.'
         ),
         defaultValue: 'public',
         options: [
@@ -430,10 +578,19 @@ export const SECTIONS: SectionDescriptor[] = [
         type: 'password',
         label: vscode.l10n.t('Devin API key'),
         hint: vscode.l10n.t(
-          'Required for Devin mode. Generate a key at app.devin.ai/settings/api-keys.'
+          'Required for Devin mode. Generate a key at app.devin.ai/settings/api-keys. When it is empty, the public DeepWiki endpoint is used instead.'
         ),
         defaultValue: '',
         storage: 'secret'
+      },
+      {
+        key: 'deepwiki.orgId',
+        type: 'text',
+        label: vscode.l10n.t('Devin organization ID'),
+        hint: vscode.l10n.t(
+          'Optional. Required for enterprise service user keys and personal access tokens; organization-scoped service user keys resolve the organization automatically. Find it at the top of the Devin API settings page.'
+        ),
+        defaultValue: ''
       }
     ],
     actions: [
@@ -444,13 +601,154 @@ export const SECTIONS: SectionDescriptor[] = [
         variant: 'secondary'
       }
     ]
+  },
+  {
+    id: 'skills',
+    title: vscode.l10n.t('Skills'),
+    description: vscode.l10n.t(
+      'Import Agent Skills from a git repository. The repository link is stored in Settings Sync, so the skill can be pulled again on another machine.'
+    ),
+    details: [
+      {
+        detailId: 'links',
+        text: vscode.l10n.t(
+          'Supported links: a repository home page, a subdirectory link (tree/<branch>/<path>), or an SSH link (git@host:owner/repo.git).'
+        )
+      },
+      {
+        detailId: 'install',
+        text: vscode.l10n.t(
+          'Skills are installed into ~/.agents/skills, the default personal skill directory of VS Code. Copilot discovers them from there.'
+        )
+      },
+      {
+        detailId: 'update',
+        text: vscode.l10n.t(
+          'Each skill can follow its repository automatically, or you can update it by hand when a new commit is detected.'
+        )
+      },
+      {
+        detailId: 'builtin',
+        text: vscode.l10n.t(
+          'Two skills ship with the extension: one guides the agent to the Context7 MCP server for library documentation, the other to the DeepWiki or Devin MCP server for repository documentation.'
+        )
+      }
+    ],
+    fields: [
+      {
+        key: 'skills.source',
+        type: 'text',
+        label: vscode.l10n.t('Repository link'),
+        hint: vscode.l10n.t(
+          'For example https://github.com/owner/repo, https://github.com/owner/repo/tree/main/skills/demo, or git@github.com:owner/repo.git'
+        ),
+        defaultValue: ''
+      },
+      {
+        key: 'skills.subdir',
+        type: 'text',
+        label: vscode.l10n.t('Subdirectory'),
+        hint: vscode.l10n.t(
+          'Optional. Only needed when the link does not point at the skill directory, for example with SSH links.'
+        ),
+        defaultValue: ''
+      },
+      {
+        key: 'skills.branch',
+        type: 'text',
+        label: vscode.l10n.t('Branch or tag'),
+        hint: vscode.l10n.t('Optional. Leave empty to use the default branch of the repository.'),
+        defaultValue: ''
+      }
+    ],
+    actions: [
+      {
+        id: 'skills.import',
+        label: vscode.l10n.t('Import skill'),
+        action: 'importSkill',
+        variant: 'primary'
+      },
+      {
+        id: 'skills.check',
+        label: vscode.l10n.t('Check for updates'),
+        action: 'checkSkillUpdates',
+        variant: 'secondary'
+      }
+    ]
+  },
+  {
+    id: 'json5',
+    title: vscode.l10n.t('JSON5'),
+    description: vscode.l10n.t(
+      'Syntax highlighting for JSON5 2.x files. There is nothing to configure: the language is registered as soon as the extension is activated.'
+    ),
+    details: [
+      {
+        detailId: 'comments',
+        text: vscode.l10n.t(
+          'Line comments (//) and block comments (/* */) are highlighted, including the comment markers themselves.'
+        )
+      },
+      {
+        detailId: 'strings',
+        text: vscode.l10n.t(
+          'Single-quoted strings, unquoted keys and trailing commas are supported, as required by JSON5 2.x.'
+        )
+      },
+      {
+        detailId: 'numbers',
+        text: vscode.l10n.t(
+          'Hexadecimal, leading and trailing decimal points, plus and minus signs, and infinity or NaN are recognized.'
+        )
+      },
+      {
+        detailId: 'usage',
+        text: vscode.l10n.t(
+          'Files ending in .json5 are highlighted automatically; the language id is json5.'
+        )
+      }
+    ]
+  },
+  {
+    id: 'logs',
+    title: vscode.l10n.t('Diagnostics'),
+    description: vscode.l10n.t(
+      'Runtime diagnostics of this extension are written to the "My Extension" output channel.'
+    ),
+    details: [
+      {
+        detailId: 'what',
+        text: vscode.l10n.t(
+          'The channel records activation, module registration, command runs, network failures and skill imports.'
+        )
+      },
+      {
+        detailId: 'how',
+        text: vscode.l10n.t(
+          'Open it with the button below, or run "My Extension: Show Extension Log" from the command palette.'
+        )
+      }
+    ],
+    actions: [
+      {
+        id: 'showLog',
+        label: vscode.l10n.t('Show extension log'),
+        action: 'showLog',
+        variant: 'secondary'
+      }
+    ]
   }
 ];
 
 export const ALL_FIELDS: FieldDescriptor[] = SECTIONS.flatMap((section) => section.fields ?? []);
 
-export const SYNC_KEYS: readonly string[] = ALL_FIELDS
-  .filter((field) => field.storage !== 'secret')
-  .map((field) => field.key);
+/** Skill 导入记录在 globalState 里的键名，会随 Settings Sync 同步。 */
+export const SKILL_IMPORTS_KEY = 'skills.imports';
+
+export const SYNC_KEYS: readonly string[] = [
+  ...ALL_FIELDS.filter((field) => field.storage !== 'secret').map((field) => field.key),
+  SKILL_IMPORTS_KEY
+];
 
 export const FIELD_BY_KEY = new Map(ALL_FIELDS.map((field) => [field.key, field]));
+
