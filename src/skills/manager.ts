@@ -28,7 +28,13 @@ import {
   skillDirectory,
   uninstallSkillDirectory
 } from './install';
-import { isValidSkillName, parseSkillFrontmatter, parseSkillSource } from './source';
+import {
+  buildSkillCandidates,
+  isValidSkillName,
+  parseSkillFrontmatter,
+  parseSkillSource,
+  SkillCandidate
+} from './source';
 import { MANAGED_BY, SkillImport, SkillMarker, SkillStatus } from './types';
 
 /** 面板需要的技能数据（文案在扩展侧取好，面板不查翻译表）。 */
@@ -59,6 +65,18 @@ export interface SkillsModule {
   getPayload: () => SkillsPayload;
   /** 从链接导入一个 skill。 */
   importSkill: (url: string, subdir?: string, branch?: string) => Promise<boolean>;
+  /** 扫描仓库里全部 skill 候选（克隆到临时目录，用完清理）。 */
+  scanRepoCandidates: (
+    url: string,
+    branch?: string,
+    scratchRoot?: string
+  ) => Promise<SkillCandidate[]>;
+  /** 从仓库批量导入多个 skill；selections 是 subdir 列表。 */
+  importSkills: (
+    url: string,
+    branch?: string,
+    selections?: string[]
+  ) => Promise<{ ok: string[]; failed: { subdir: string; reason: string }[] }>;
   /** 更新指定 skill。 */
   update: (id: string) => Promise<boolean>;
   /** 移除指定 skill。 */
@@ -209,9 +227,18 @@ export function registerSkillsModule(
     await writeImports(context, next);
   };
 
-  /** 把某个导入记录对应的 skill 复制到标准目录。 */
-  const install = async (item: SkillImport, commit?: string): Promise<boolean> => {
-    const cloneDir = cloneDirectory(context, item.id);
+  /**
+   * 把某个导入记录对应的 skill 复制到标准目录。
+   *
+   * cloneDir 缺省用记录自己的克隆目录；批量导入时可以传扫描用的临时目录，
+   * 省掉每选一个 skill 就克隆一次的开销。
+   */
+  const install = async (
+    item: SkillImport,
+    commit?: string,
+    cloneDirOverride?: string
+  ): Promise<boolean> => {
+    const cloneDir = cloneDirOverride ?? cloneDirectory(context, item.id);
     const resolved = await resolveSkillDirectory(cloneDir, item.subdir);
     if (!resolved.directory) {
       statuses.set(item.id, {
@@ -340,6 +367,131 @@ export function registerSkillsModule(
     return install(item, commit);
   };
 
+  /** 批量导入的临时扫描目录（globalStorageUri 下，用完即删）。 */
+  function scanRoot(id: string): string {
+    return path.join(context.globalStorageUri.fsPath, 'skills', '_scan', id);
+  }
+
+  /**
+   * 扫描仓库里的全部 skill。
+   *
+   * 克隆到临时目录（默认 globalStorageUri/skills/_scan/<id>/repo），
+   * 用 findSkillFiles + buildSkillCandidates 生成候选，用完清理临时目录。
+   * scratchRoot 可注入，便于把克隆指到工作区内的临时目录做验证。
+   */
+  const scanRepoCandidates = async (
+    url: string,
+    branch?: string,
+    scratchRootOverride?: string
+  ): Promise<SkillCandidate[]> => {
+    const parsed = parseSkillSource(url);
+    if (!parsed) {
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Skills: cannot understand the repository link.')
+      );
+      return [];
+    }
+
+    const effectiveBranch = (branch ?? parsed.branch).trim();
+    const root = scratchRootOverride ?? scanRoot(newId());
+    const cloneDir = path.join(root, 'repo');
+    await fs.mkdir(root, { recursive: true });
+
+    try {
+      await cloneRepo(parsed.repo, effectiveBranch, cloneDir);
+    } catch (error) {
+      logError('Skill 扫描克隆失败：' + parsed.repo, error);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Skills: failed to clone {0}. {1}', parsed.repo, String(error))
+      );
+      await fs.rm(root, { recursive: true, force: true });
+      return [];
+    }
+
+    try {
+      const found = await findSkillFiles(cloneDir);
+      const candidates = await buildSkillCandidates(found, cloneDir, (file) =>
+        fs.readFile(file, 'utf8')
+      );
+      return candidates;
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  };
+
+  /**
+   * 批量导入：selections 是 subdir 列表，逐条建导入记录并安装。
+   *
+   * 一条记录仍然对应一个 skill，skills.imports 的结构与同步语义不变；
+   * 安装复用 install()，标记与「只更新带标记的目录」的规则完全一致。
+   */
+  const importSkills = async (
+    url: string,
+    branch?: string,
+    selections: string[] = []
+  ): Promise<{ ok: string[]; failed: { subdir: string; reason: string }[] }> => {
+    const parsed = parseSkillSource(url);
+    if (!parsed) {
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Skills: cannot understand the repository link.')
+      );
+      return { ok: [], failed: [] };
+    }
+
+    const effectiveBranch = (branch ?? parsed.branch).trim();
+    const root = scanRoot(newId());
+    const cloneDir = path.join(root, 'repo');
+    await fs.mkdir(root, { recursive: true });
+
+    try {
+      await cloneRepo(parsed.repo, effectiveBranch, cloneDir);
+    } catch (error) {
+      logError('Skill 批量导入克隆失败：' + parsed.repo, error);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Skills: failed to clone {0}. {1}', parsed.repo, String(error))
+      );
+      await fs.rm(root, { recursive: true, force: true });
+      return { ok: [], failed: [] };
+    }
+
+    const commit = await currentCommit(cloneDir);
+    const ok: string[] = [];
+    const failed: { subdir: string; reason: string }[] = [];
+
+    for (const rawSelection of selections) {
+      const subdir = rawSelection.trim().replace(/^\/+|\/+$/g, '');
+      if (!subdir) {
+        continue;
+      }
+
+      const item: SkillImport = {
+        id: newId(),
+        name: path.basename(subdir),
+        repo: parsed.repo,
+        subdir,
+        branch: effectiveBranch,
+        source: url.trim(),
+        autoUpdate: false,
+        installedCommit: commit,
+        importedAt: Date.now()
+      };
+
+      await save([...imports, item]);
+      const succeeded = await install(item, commit, cloneDir);
+      if (succeeded) {
+        ok.push(item.name);
+      } else {
+        const status = statuses.get(item.id);
+        failed.push({ subdir, reason: status?.error ?? 'unknown error' });
+        await save(imports.filter((entry) => entry.id !== item.id));
+        statuses.delete(item.id);
+      }
+    }
+
+    await fs.rm(root, { recursive: true, force: true });
+    return { ok, failed };
+  };
+
   const update = async (id: string): Promise<boolean> => {
     const item = imports.find((entry) => entry.id === id);
     if (!item) {
@@ -348,6 +500,10 @@ export function registerSkillsModule(
     const cloneDir = cloneDirectory(context, id);
     try {
       await fs.mkdir(path.dirname(cloneDir), { recursive: true });
+      // 批量导入的记录没有自己的克隆目录：缺失时先克隆一次，之后照常 fetch 更新
+      if (!(await fs.stat(cloneDir).then(() => true).catch(() => false))) {
+        await cloneRepo(item.repo, item.branch, cloneDir);
+      }
       const commit = await updateRepo(cloneDir, item.branch);
       const next = { ...item, installedCommit: commit };
       await save(imports.map((entry) => (entry.id === id ? next : entry)));
@@ -450,11 +606,130 @@ export function registerSkillsModule(
     }
   };
 
+  // 批量导入命令：链接 → 扫描 → 多选 → 逐条导入 → 汇总
+  context.subscriptions.push(
+    vscode.commands.registerCommand('my-vscode-extension.skills.importFromRepo', async () => {
+      const stored = context.globalState.get<string>('skills.source') ?? '';
+      const url = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t(
+          'Skills: paste the repository link to import skills from.'
+        ),
+        value: stored,
+        ignoreFocusOut: true,
+        validateInput: (value) =>
+          parseSkillSource(value) ? undefined : ''
+      });
+      if (!url) {
+        return;
+      }
+
+      const parsed = parseSkillSource(url);
+      if (!parsed) {
+        void vscode.window.showErrorMessage(
+          vscode.l10n.t('Skills: cannot understand the repository link.')
+        );
+        return;
+      }
+
+      const candidates = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Window,
+          title: vscode.l10n.t('Skills: scanning {0} for skills…', parsed.repo)
+        },
+        () => scanRepoCandidates(url)
+      );
+
+      if (candidates.length === 0) {
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t('Skills: no SKILL.md found in this repository.')
+        );
+        return;
+      }
+
+      // QuickPickItem 没有 disabled / canSelectMany 属性：多选只能靠
+      // options.canPickMany（那样返回值才是数组），非法项也无法在列表里禁用。
+      // 所以只把合法候选放进列表，非法项跳过并记进日志。
+      const valid = candidates.filter((candidate) => candidate.valid);
+      const invalid = candidates.filter((candidate) => !candidate.valid);
+
+      if (valid.length === 0) {
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t('Skills: no valid skill found in this repository.')
+        );
+        return;
+      }
+
+      const items: (vscode.QuickPickItem & { subdir: string })[] = valid.map(
+        (candidate) => ({
+          label: candidate.name ?? (candidate.subdir || '(unnamed)'),
+          description: candidate.subdir,
+          detail: candidate.description || '',
+          subdir: candidate.subdir
+        })
+      );
+
+      const picked = await vscode.window.showQuickPick(items, {
+        canPickMany: true,
+        placeHolder: vscode.l10n.t('Skills: choose the skills to import.')
+      });
+      if (!picked || picked.length === 0) {
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t('Skills: canceled.')
+        );
+        return;
+      }
+
+      if (invalid.length > 0) {
+        logInfo(
+          '批量导入跳过 ' +
+            invalid.length +
+            ' 个非法 skill：' +
+            invalid
+              .map(
+                (candidate) =>
+                  (candidate.subdir || '(root)') +
+                  '（' +
+                  (candidate.reason ?? '') +
+                  '）'
+              )
+              .join('；')
+        );
+      }
+
+      const result = await importSkills(
+        url,
+        undefined,
+        picked.map((item) => item.subdir)
+      );
+
+      if (result.failed.length === 0) {
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t('Skills: imported {0} skills successfully.', result.ok.length)
+        );
+        return;
+      }
+
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t(
+          'Skills: imported {0} of {1} skills; {2} failed.',
+          result.ok.length,
+          result.ok.length + result.failed.length,
+          result.failed.length
+        ),
+        result.failed
+          .map((failure) => failure.subdir + ': ' + failure.reason)
+          .join('\n')
+      );
+    })
+  );
+
   return {
     refresh,
     getStatuses,
     getPayload,
     importSkill,
+    scanRepoCandidates,
+    importSkills,
     update,
     remove,
     setAutoUpdate,

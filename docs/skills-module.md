@@ -124,6 +124,35 @@ Copilot，因此不需要再往 `~/.copilot/skills` 镜像一份。
 | --- | --- |
 | `my-vscode-extension.skills.import` | Import a skill from a git repository |
 | `my-vscode-extension.skills.checkUpdates` | Check imported skills for updates |
+| `my-vscode-extension.skills.importFromRepo` | Import skills from a git repository (multi-select) |
+
+## 批量导入（一个仓库多个 skill）
+
+命令 `my-vscode-extension.skills.importFromRepo`（面板按钮「批量导入」也走同一条链路）：
+
+1. 弹输入框要仓库链接（预填面板里存的 `skills.source`）；
+2. 克隆到临时目录扫描（`globalStorageUri/skills/_scan/<id>/repo`，用完即删），
+   用 `findSkillFiles` + `parseSkillFrontmatter` + `isValidSkillName` 生成候选列表，
+   扫描期间窗口底部有进度条；
+3. `showQuickPick(items, { canPickMany: true })` 多选：`label` 是 skill 名，`description` 是仓库内
+   子目录（空表示仓库根），`detail` 放 skill 的 description；
+4. 导入选中的，汇总通知成功 n 个 / 失败 m 个及原因。
+
+扫描范围与单条导入一致：**最多往下找三层**。候选解析是纯函数
+`buildSkillCandidates(foundFiles, cloneDir, readFile)`（`src/skills/source.ts`），
+不依赖 vscode，`scripts/check-skills.mjs` 覆盖。
+
+非法项**不进多选列表**（`QuickPickItem` 没有 disabled 属性，放进列表也拦不住），
+被跳过的条目连同原因写进输出面板日志。原因有三类：
+
+- `SKILL.md` 没有 `name` 字段；
+- `name` 不合法（只允许小写字母、数字、连字符）；
+- `name` 与所在目录名不一致（Copilot 会静默不加载）。
+
+记录与同步语义不变：批量导入仍然**一条记录对应一个 skill**，逐条建导入记录存进
+`skills.imports`，随 Settings Sync 同步的是链接；安装复用同一套落盘与
+`.vscode-skill.json` 标记规则——只更新/移除带标记的目录，不碰用户手写的同名技能。
+批量导入的记录没有自己的克隆目录，「立即更新」时会先补一次克隆再照常 fetch。
 
 ## 故障排查
 

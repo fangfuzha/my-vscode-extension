@@ -8,7 +8,8 @@ MCP（Model Context Protocol）相关能力统一放在这一篇里说明。扩�
 ```
 src/context7/mcp.ts   Context7 MCP 服务器的定义与认证
 src/deepwiki/mcp.ts   DeepWiki MCP 服务器的定义与认证
-src/deepwiki/connection.ts   DeepWiki / Devin 端点解析（纯函数，不依赖 vscode）
+src/deepwiki/connection.ts   DeepWiki / Devin 端点解析与自检判定（纯函数，不依赖 vscode）
+src/deepwiki/probe.ts         DeepWiki 连接自检（真实网络请求，10 秒超时）
 ```
 
 两个文件结构对称，各自导出一个 `register*Mcp(context, store)`，返回 `{ refresh }`，
@@ -152,6 +153,37 @@ Devin 模式下如果没填 API key，扩展**不会**配一个残缺的请求�
 - 监听 `context.secrets.onDidChange`，密钥变化时重新读取并触发定义刷新
 - `provideMcpServerDefinitions` 每次都按当前模式重新计算地址与请求头
 - `resolveMcpServerDefinition` 在 VS Code 真正建立连接时再刷新一次请求头
+
+### 连接自检
+
+DeepWiki 分区可以跑一次**真实**连接自检（命令 `my-vscode-extension.deepwiki.checkConnection`，
+`src/deepwiki/probe.ts` 的 `probeDeepWikiConnection()`）：
+
+1. 按当前生效端点与请求头发一次 MCP `initialize` 的 JSON-RPC POST
+   （streamable HTTP：`Content-Type: application/json`，
+   `Accept: application/json, text/event-stream`），10 秒超时（`AbortController`）
+2. 依据 HTTP 状态与响应体判定结果：
+
+| 结果 | 含义 | 判定 |
+| --- | --- | --- |
+| 成功 | 握手拿到 JSON-RPC 响应 | 2xx 且响应体能解析出 `jsonrpc: 2.0` 的 result/error 报文 |
+| 密钥或组织 ID 无效 | 服务端拒绝凭据 | 401 / 403 |
+| 端点不对 | 地址或方法不被接受 | 404 / 405 |
+| 不可达 | 网络错误或超时 | fetch 抛错（含 10 秒超时中断） |
+| 意外状态 | 其他情况（含 2xx 但没有 JSON-RPC 响应、5xx 等） | 其余 |
+
+3. 结果类型 `DeepWikiCheckResult = { ok; status: number | 'network'; outcome; message }`，
+   `message` 是已本地化的短句；成功弹 `showInformationMessage`，失败弹 `showErrorMessage`，
+   同时写输出面板日志（`logInfo` / `logError`）
+
+**自检测的是回退后的实际端点**：devin 模式没填密钥时，
+`resolveDeepWikiConnection()` 已经把端点回退到公开的 `https://mcp.deepwiki.com/mcp` 且不带认证头，
+自检直接按这个解析结果发请求——不会发出残缺请求，也不会谎报「devin 已连接」。
+
+**密钥不进 webview**：自检结果只含端点 host、HTTP 状态、判定类别与本地化文案，
+请求头（含 `Authorization` 与 `X-Org-Id`）既不进日志也不进任何传给 webview 的对象；
+最近一次自检结果挂在 `getStatus()` 返回值的 `lastCheck` 字段上，
+面板状态行由集成方决定是否展示（`src/panel/panel.ts` 的 `deepWikiPayload()`）。
 
 ## 两者共有的机制
 

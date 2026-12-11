@@ -37,6 +37,8 @@ jobs:
       - name: Compile
         run: pnpm run compile
 
+      - name: Unit tests
+        run: node scripts/run-tests.mjs
       - name: Verify GitHub link helpers
         run: node scripts/check-github.mjs
 

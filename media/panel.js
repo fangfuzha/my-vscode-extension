@@ -100,6 +100,25 @@
     });
   }
 
+  // 条件显示：data-visible-when="<控制字段key>=<选项值>"，
+  // 控制控件的值等于目标值时显示，否则隐藏；控制控件找不到时保持可见，不要把行藏掉
+  function applyVisibility() {
+    document.querySelectorAll('[data-visible-when]').forEach(function (element) {
+      const rule = element.dataset.visibleWhen || '';
+      const separator = rule.indexOf('=');
+      if (separator === -1) {
+        return;
+      }
+      const key = rule.slice(0, separator);
+      const value = rule.slice(separator + 1);
+      const control = document.querySelector('[data-key="' + key + '"]');
+      if (!control) {
+        return;
+      }
+      element.hidden = control.value !== value;
+    });
+  }
+
   function setContext7Status(configured) {
     setStatus('context7', configured ? strings.context7Configured : strings.context7NotConfigured);
   }
@@ -166,6 +185,11 @@
     select.addEventListener('change', function () {
       select.dataset.pendingValue = select.value;
     });
+  });
+
+  // 模式切换立即生效，不用等保存
+  document.querySelectorAll('select[data-key]').forEach(function (select) {
+    select.addEventListener('change', applyVisibility);
   });
 
   colorTexts().forEach(function (element) {
@@ -266,6 +290,78 @@
     return row.textContent.toLowerCase().indexOf(query) !== -1;
   }
 
+  // ---------------------------------------------------------------
+  // 搜索高亮：CSS Custom Highlight API
+  // 只往 CSS.highlights 注册文本区间，不往 DOM 里插 <mark>，不改页面结构
+  // ---------------------------------------------------------------
+
+  const HIGHLIGHT_NAME = 'panel-search';
+  const HIGHLIGHT_SKIP = 'input, select, option, textarea, button, [data-status], [data-slot]';
+
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // 能力检测：老浏览器没有 CSS.highlights / Highlight 时静默跳过，
+  // 搜索本身的过滤逻辑不依赖它，高亮缺失不能让搜索坏掉
+  const highlightSupported = typeof window.CSS !== 'undefined'
+    && !!window.CSS.highlights
+    && typeof window.Highlight === 'function';
+
+  function applyHighlight(rawQuery) {
+    if (!highlightSupported) {
+      return;
+    }
+
+    const query = (rawQuery || '').trim();
+    if (!query) {
+      // 清空搜索框（含 Escape）时移除旧高亮，别让上一次的关键词残留
+      window.CSS.highlights.delete(HIGHLIGHT_NAME);
+      return;
+    }
+
+    const ranges = [];
+    // 正则自带 i 标志，直接在原始文本节点上匹配；
+    // 不先 toLowerCase 再切片：大小写折叠可能改变字符串长度（如 \u0130），会切错位置
+    const pattern = new RegExp(escapeRegExp(query), 'gi');
+
+    document.querySelectorAll('[data-field]').forEach(function (row) {
+      // 已被条件隐藏（row.hidden）或本轮搜索过滤（.hidden）的行不给区间
+      if (row.hidden === true || row.classList.contains('hidden')) {
+        return;
+      }
+
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        // option / 按钮 / data-status / data-slot 里的文字高亮不了，跳过
+        if (node.parentElement && !node.parentElement.closest(HIGHLIGHT_SKIP)) {
+          let match;
+          while ((match = pattern.exec(node.nodeValue)) !== null) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            ranges.push(range);
+            // 空匹配会原地打转，手动推进 lastIndex 避免死循环
+            if (match[0].length === 0) {
+              pattern.lastIndex += 1;
+            }
+          }
+        }
+        node = walker.nextNode();
+      }
+    });
+
+    // 区间为空也照样 set，不要抛错
+    window.CSS.highlights.set(HIGHLIGHT_NAME, new window.Highlight(...ranges));
+  }
+
+  // 搜索框当前值变化后重算高亮；搜索框不存在时按空串处理
+  function refreshHighlight() {
+    const input = document.querySelector('[data-nav-search]');
+    applyHighlight(input ? input.value : '');
+  }
+
   function applySearch(rawQuery) {
     const query = (rawQuery || '').trim().toLowerCase();
     let hits = 0;
@@ -276,7 +372,8 @@
       let sectionHits = 0;
 
       section.querySelectorAll('[data-field]').forEach(function (row) {
-        const match = !query || rowMatches(row, query);
+        // 已被条件隐藏的行不算命中，也不能被搜索重新显示
+        const match = !query || (rowMatches(row, query) && !row.hidden);
         row.classList.toggle('hidden', !match);
         if (match) {
           sectionHits += 1;
@@ -286,7 +383,7 @@
       // 分组里一个字段都没命中时，整组一起藏掉。
       // 一个分组由「小标题 + group-body」组成，两者挨着，所以从 body 往回找标题。
       section.querySelectorAll('.group-body').forEach(function (body) {
-        const visible = body.querySelectorAll('[data-field]:not(.hidden)').length > 0;
+        const visible = body.querySelectorAll('[data-field]:not(.hidden):not([hidden])').length > 0;
         body.classList.toggle('hidden', !visible);
         const title = body.previousElementSibling;
         if (title && title.tagName === 'H3') {
@@ -328,6 +425,10 @@
         showSection(firstHit);
       }
     }
+
+    // 过滤完成后按原始查询（去首尾空白）刷新高亮，
+    // 隐藏的行在上面已被跳过，不会拿到区间
+    applyHighlight((rawQuery || '').trim());
   }
 
   const searchInput = document.querySelector('[data-nav-search]');
@@ -375,6 +476,7 @@
     if (message.type === 'init') {
       strings = message.strings || {};
       applyValues(message.values || {});
+      applyVisibility();
       setContext7Status(!!message.context7Configured);
       applyDeepWikiStatus(message.deepWiki);
       renderSkills(message.skills);
@@ -384,16 +486,20 @@
       }
       // 列表由扩展侧自动拉取，此处先显示加载中
       showLicensesLoading();
+      // applyValues / setStatus / renderSkills 会重写 textContent，旧 Range 可能失效，重算一次
+      refreshHighlight();
     } else if (message.type === 'licenses') {
       fillLicenses(message.items || []);
     } else if (message.type === 'saved') {
       applyValues(message.values || {});
+      applyVisibility();
       if (message.context7Configured !== undefined) {
         setContext7Status(!!message.context7Configured);
       }
       applyDeepWikiStatus(message.deepWiki);
       renderSkills(message.skills);
       document.getElementById('message').textContent = message.reset ? strings.resetDone : strings.saved;
+      refreshHighlight();
     } else if (message.type === 'auth') {
       applyAuthState(!!message.signedIn);
       setStatus('auth', message.text || strings.signedOut || '');

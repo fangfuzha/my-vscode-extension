@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 
 import { SettingsStore } from '../config/store';
 import { NAV_GROUPS, SECTIONS } from '../config/schema';
-import { DeepWikiStatus } from '../deepwiki/connection';
+import { DeepWikiCheckResult, DeepWikiStatus } from '../deepwiki/connection';
+import { checkMessage } from '../deepwiki/probe';
 import type { SkillsPayload } from '../skills/manager';
 import { fetchAllLicenses, getSessionAccount, RateLimitError, signOut } from '../license/api';
 import { LicenseItem } from '../license/types';
@@ -21,8 +22,8 @@ export interface ManagerDeps {
   getToken: (interactive: boolean) => Promise<string | undefined>;
   onSettingsChanged: () => void;
   runAction: (action: string) => Promise<void>;
-  /** DeepWiki 当前实际生效的端点状态。 */
-  getDeepWikiStatus: () => DeepWikiStatus;
+  /** DeepWiki 当前实际生效的端点状态（含最近一次自检结果）。 */
+  getDeepWikiStatus: () => DeepWikiStatus & { lastCheck?: DeepWikiCheckResult };
   /** 面板要显示的技能数据。 */
   getSkillsPayload: () => SkillsPayload;
   /** 处理面板发来的技能操作。 */
@@ -139,8 +140,12 @@ async function renderHtml(
  * DeepWiki 生效状态。
  *
  * 只把状态带给面板，绝不把请求头带过去——请求头里有 API key。
+ * lastCheck 只透 ok / status / outcome 三个字段，message 由扩展侧
+ * 现取（checkMessage 复用自检模块的同一份文案），不传原始对象。
  */
-function deepWikiPayload(status: DeepWikiStatus): Record<string, unknown> {
+function deepWikiPayload(
+  status: DeepWikiStatus & { lastCheck?: DeepWikiCheckResult }
+): Record<string, unknown> {
   let text: string;
   if (status.target === 'devin') {
     text = status.hasOrgId
@@ -156,13 +161,21 @@ function deepWikiPayload(status: DeepWikiStatus): Record<string, unknown> {
     text = vscode.l10n.t('Using the public DeepWiki endpoint (public repositories only).');
   }
 
+  const lastCheck = status.lastCheck;
+  if (lastCheck) {
+    text += ' ' + checkMessage(lastCheck.outcome, status.target);
+  }
+
   return {
     mode: status.mode,
     target: status.target,
     hasApiKey: status.hasApiKey,
     hasOrgId: status.hasOrgId,
     fallback: status.fallback,
-    text
+    text,
+    lastCheck: lastCheck
+      ? { ok: lastCheck.ok, status: lastCheck.status, outcome: lastCheck.outcome }
+      : undefined
   };
 }
 

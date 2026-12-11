@@ -9,6 +9,7 @@
  * - GitLab 子目录：https://gitlab.com/owner/repo/-/tree/<branch>/<path>
  * - SSH：git@host:owner/repo.git、ssh://git@host/owner/repo.git
  */
+import * as path from 'node:path';
 
 /** scp 风格：git@github.com:owner/repo.git。 */
 const SCP_LIKE = /^(?:([^@/]+)@)?([^:/]+):(.+)$/;
@@ -194,4 +195,70 @@ export function parseSkillFrontmatter(
     }
   }
   return result;
+}
+
+/** 仓库扫描出的 skill 候选（批量导入的 QuickPick 数据源）。 */
+export interface SkillCandidate {
+  /** 仓库内相对目录，空串表示仓库根。 */
+  subdir: string;
+  /** frontmatter 里的 name；缺失时 undefined。 */
+  name?: string;
+  /** frontmatter 里的 description，仅展示用。 */
+  description?: string;
+  /** 是否可导入（QuickPick 里 disabled 由它决定）。 */
+  valid: boolean;
+  /** 不可导入的原因，valid 为 true 时不填。 */
+  reason?: string;
+}
+
+/**
+ * 把 findSkillFiles 找到的 SKILL.md 解析成候选列表。
+ *
+ * 纯函数：不碰 vscode、不自己读文件，读取动作由调用方注入，
+ * 便于单测覆盖。foundFiles 是绝对路径，cloneDir 是克隆根目录。
+ */
+export async function buildSkillCandidates(
+  foundFiles: string[],
+  cloneDir: string,
+  readFile: (file: string) => string | Promise<string>
+): Promise<SkillCandidate[]> {
+  const candidates: SkillCandidate[] = [];
+  const seen = new Set<string>();
+
+  for (const file of foundFiles) {
+    const relativeDir = path.relative(cloneDir, path.dirname(file));
+    const subdir = relativeDir.split(path.sep).join('/');
+    if (seen.has(subdir)) {
+      continue;
+    }
+    seen.add(subdir);
+
+    const directoryName = subdir ? path.basename(subdir) : path.basename(cloneDir);
+    const content = await readFile(file);
+    const frontmatter = parseSkillFrontmatter(content);
+
+    let valid = true;
+    let reason: string | undefined;
+    if (!frontmatter.name) {
+      valid = false;
+      reason = 'SKILL.md has no name field.';
+    } else if (!isValidSkillName(frontmatter.name)) {
+      valid = false;
+      reason = 'Invalid skill name "' + frontmatter.name + '". Use lowercase letters, numbers and hyphens only.';
+    } else if (frontmatter.name !== directoryName) {
+      valid = false;
+      reason = 'Skill name "' + frontmatter.name + '" does not match its directory name "' + directoryName + '".';
+    }
+
+    candidates.push({
+      subdir,
+      name: frontmatter.name,
+      description: frontmatter.description,
+      valid,
+      ...(reason ? { reason } : {})
+    });
+  }
+
+  candidates.sort((a, b) => a.subdir.localeCompare(b.subdir));
+  return candidates;
 }

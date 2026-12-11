@@ -10,6 +10,12 @@ export function formatKilobytes(bytes: number): string {
   return `${(bytes / 1024).toFixed(2)} KB`
 }
 
+/** 取路径最后一段（跨平台），用于通知与进度文案里显示文件名。 */
+export function baseNameOfPath(path: string): string {
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  return segments[segments.length - 1] ?? path;
+}
+
 /**
  * Calculates savings between original and optimized content
  */

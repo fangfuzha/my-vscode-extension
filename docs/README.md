@@ -13,6 +13,8 @@
 | [skills-module.md](./skills-module.md) | `src/skills/` | 从 git 仓库导入 Agent 技能：链接解析、落盘、更新检查与同步 |
 | [panel-localization.md](./panel-localization.md) | `src/panel/`、`media/panel.*` | 管理面板的双语实现：文案从哪来、为什么不改成面板自译 |
 | [panel-ui.md](./panel-ui.md) | `media/panel.*`、`src/styles/` | 管理面板的界面实现：Tailwind 构建流水线、设计令牌、开关/侧栏分组/搜索 |
+| [testing.md](./testing.md) | `src/**/*.test.ts`、`scripts/run-tests.mjs` | 纯函数自测：测试文件约定、`pnpm run test` 与 CI 接入 |
+| [config-backup.md](./config-backup.md) | `src/config/` | 配置导出 / 导入：字段白名单、密钥排除、覆盖确认 |
 
 ## 模块与配置的对应关系
 
@@ -39,7 +41,6 @@
 | GitHub account | [license-module.md](./license-module.md#github-账号与限流)（许可证列表的取数依赖它） |
 | 在 GitHub 打开 | [github-module.md](./github-module.md) |
 | Skills（导入技能） | [skills-module.md](./skills-module.md) |
-| JSON5 语法高亮 | [json5-module.md](./json5-module.md) |
 
 ## 诊断日志
 

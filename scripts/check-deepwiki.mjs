@@ -1,4 +1,4 @@
-// 校验 src/deepwiki/connection.ts 的纯函数：端点选择与请求头。
+// 校验 src/deepwiki/connection.ts 的纯函数：端点选择、请求头与连接自检判定。
 // 用法：pnpm run compile && node scripts/check-deepwiki.mjs
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -7,8 +7,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 直接跑 tsc 的编译产物，避免在脚本里手写 TypeScript 转译。
-const { resolveDeepWikiConnection, deepWikiVersion, publicServerUrl, devinServerUrl } =
-  await import(pathToFileURL(path.join(root, 'out', 'deepwiki', 'connection.js')).href);
+const {
+  resolveDeepWikiConnection,
+  deepWikiVersion,
+  classifyDeepWikiCheck,
+  looksLikeJsonRpc,
+  extractJsonRpcFromSse,
+  publicServerUrl,
+  devinServerUrl
+} = await import(pathToFileURL(path.join(root, 'out', 'deepwiki', 'connection.js')).href);
 
 // 公开模式：不带凭据
 {
@@ -79,4 +86,41 @@ const { resolveDeepWikiConnection, deepWikiVersion, publicServerUrl, devinServer
   );
 }
 
-console.log('DeepWiki 端点解析自测通过');
+// 连接自检判定：2xx 且拿到 JSON-RPC 响应才算成功
+assert.equal(classifyDeepWikiCheck(200, true), 'ok');
+assert.equal(classifyDeepWikiCheck(202, true), 'ok');
+assert.equal(classifyDeepWikiCheck(200, false), 'http', '2xx 但没有 JSON-RPC 响应');
+assert.equal(classifyDeepWikiCheck(204, false), 'http');
+
+// 401 / 403 → 密钥或组织 ID 无效
+assert.equal(classifyDeepWikiCheck(401, true), 'auth');
+assert.equal(classifyDeepWikiCheck(403, false), 'auth');
+
+// 404 / 405 → 端点不对
+assert.equal(classifyDeepWikiCheck(404, true), 'wrong-endpoint');
+assert.equal(classifyDeepWikiCheck(405, false), 'wrong-endpoint');
+
+// 其他状态（5xx、3xx 重定向后非 2xx 等）归为意外
+assert.equal(classifyDeepWikiCheck(500, true), 'http');
+assert.equal(classifyDeepWikiCheck(502, false), 'http');
+assert.equal(classifyDeepWikiCheck(301, true), 'http');
+
+// JSON-RPC 报文识别：initialize 的 result / error 报文都算
+assert.equal(looksLikeJsonRpc('{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18"}}'), true);
+assert.equal(looksLikeJsonRpc('{"jsonrpc":"2.0","id":1,"error":{"code":-32001}}'), true);
+assert.equal(looksLikeJsonRpc('{"jsonrpc":"2.0"}'), false, '只有协议字段不算响应');
+assert.equal(looksLikeJsonRpc('{"jsonrpc":"1.0","id":1,"result":{}}'), false, '协议版本不对');
+assert.equal(looksLikeJsonRpc('<html>gateway error</html>'), false, '非 JSON 响应体');
+assert.equal(looksLikeJsonRpc(''), false);
+
+// SSE 响应体：逐行找第一条 data: 报文
+{
+  const sse = 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{}}\n\ndata: [DONE]\n';
+  assert.equal(extractJsonRpcFromSse(sse), '{"jsonrpc":"2.0","id":1,"result":{}}');
+  assert.equal(extractJsonRpcFromSse('data: [DONE]\ndata: {"jsonrpc":"2.0","error":{}}'), '{"jsonrpc":"2.0","error":{}}');
+  assert.equal(extractJsonRpcFromSse('data: {"jsonrpc":"2.0","id":1}\ndata: {"jsonrpc":"2.0","result":{}}'), '{"jsonrpc":"2.0","id":1}');
+  assert.equal(extractJsonRpcFromSse('no sse here'), undefined);
+  assert.equal(extractJsonRpcFromSse(''), undefined);
+}
+
+console.log('DeepWiki 端点解析与连接自检判定自测通过');

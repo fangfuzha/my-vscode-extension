@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 直接跑 tsc 的编译产物，避免在脚本里手写 TypeScript 转译。
-const { parseSkillSource, parseSkillFrontmatter, isValidSkillName } = await import(
+const { parseSkillSource, parseSkillFrontmatter, isValidSkillName, buildSkillCandidates } = await import(
   pathToFileURL(path.join(root, 'out', 'skills', 'source.js')).href
 );
 
@@ -151,6 +151,108 @@ assert.equal(isValidSkillName('a'.repeat(65)), false);
       'package.json 的 files 里没有 skills/**，技能不会打进 vsix'
     );
   }
+}
+
+// --- 批量导入候选解析（buildSkillCandidates，纯函数）---
+const read = (content) => () => content;
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+
+  // 根目录的合法 skill：name 必须与克隆目录名一致
+  const candidates = await buildSkillCandidates(
+    [path.join(cloneDir, 'SKILL.md')],
+    cloneDir,
+    read('---\nname: repo\ndescription: Root skill\n---\n')
+  );
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].subdir, '');
+  assert.equal(candidates[0].name, 'repo');
+  assert.equal(candidates[0].description, 'Root skill');
+  assert.equal(candidates[0].valid, true);
+  assert.equal(candidates[0].reason, undefined);
+}
+
+// 嵌套子目录：subdir 用 / 分隔，name 与所在目录名一致
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [path.join(cloneDir, 'skills', 'demo', 'SKILL.md')],
+    cloneDir,
+    read('---\nname: demo\ndescription: A demo skill\n---\n')
+  );
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].subdir, 'skills/demo');
+  assert.equal(candidates[0].name, 'demo');
+  assert.equal(candidates[0].valid, true);
+}
+
+// 没有 name：不可导入且带原因
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [path.join(cloneDir, 'skills', 'noname', 'SKILL.md')],
+    cloneDir,
+    read('---\ndescription: No name here\n---\n')
+  );
+  assert.equal(candidates[0].valid, false);
+  assert.equal(candidates[0].reason, 'SKILL.md has no name field.');
+}
+
+// name 不合法（大写）：不可导入
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [path.join(cloneDir, 'skills', 'Bad-Name', 'SKILL.md')],
+    cloneDir,
+    read('---\nname: Bad-Name\n---\n')
+  );
+  assert.equal(candidates[0].valid, false);
+  assert.match(candidates[0].reason, /Bad-Name/);
+}
+
+// name 与目录名不一致：不可导入，原因里两个名字都有
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [path.join(cloneDir, 'skills', 'demo', 'SKILL.md')],
+    cloneDir,
+    read('---\nname: other-name\n---\n')
+  );
+  assert.equal(candidates[0].valid, false);
+  assert.match(candidates[0].reason, /other-name/);
+  assert.match(candidates[0].reason, /demo/);
+}
+
+// 同一 subdir 出现多个 SKILL.md：去重只留一条
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [
+      path.join(cloneDir, 'skills', 'demo', 'SKILL.md'),
+      path.join(cloneDir, 'skills', 'demo', 'SKILL.md')
+    ],
+    cloneDir,
+    read('---\nname: demo\n---\n')
+  );
+  assert.equal(candidates.length, 1);
+}
+
+// 候选按 subdir 排序
+{
+  const cloneDir = path.join(root, 'tmp-scan', 'repo');
+  const candidates = await buildSkillCandidates(
+    [
+      path.join(cloneDir, 'skills', 'zeta', 'SKILL.md'),
+      path.join(cloneDir, 'SKILL.md'),
+      path.join(cloneDir, 'skills', 'alpha', 'SKILL.md')
+    ],
+    cloneDir,
+    read('---\nname: zeta\n---\n')
+  );
+  assert.deepEqual(
+    candidates.map((item) => item.subdir),
+    ['', 'skills/alpha', 'skills/zeta']
+  );
 }
 
 console.log('Skill 链接与 frontmatter 解析自测通过');

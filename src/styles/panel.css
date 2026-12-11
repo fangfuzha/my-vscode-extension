@@ -211,10 +211,8 @@
     display: block;
   }
 
-  /* 搜索命中时高亮的关键词 */
-  mark.hit {
-    background: color-mix(in srgb, var(--color-accent) 28%, transparent);
-    color: inherit;
-    border-radius: 3px;
+  /* 搜索命中的关键词：CSS Custom Highlight API（脚本不插 <mark>，不改 DOM 结构） */
+  ::highlight(panel-search) {
+    background-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
   }
 }

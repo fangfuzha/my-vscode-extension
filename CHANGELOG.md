@@ -2,7 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.0.9] - 2026-12-12
+
+### Added
+
+- Unit-test infrastructure: pure-function self tests live in `src/**/*.test.ts` and run with `pnpm run test` (compile + `node scripts/run-tests.mjs`); CI runs them after Compile.
+- A "Check DeepWiki Connection" command and a panel button that probe the actually-active endpoint once and report the result; the DeepWiki status line shows the latest check.
+- "Import Skills from Repository (Multi-select)": scan a repository for skills and pick several in one go.
+- "Update License" command: locate an existing LICENSE, regenerate its content with the current settings and show a diff preview before overwriting.
+- "Export Settings" / "Import Settings" commands and a new "Backup" panel section: export writes a JSON file with every non-secret setting; import validates, filters and confirms the overwrite count before writing.
+- A first-run walkthrough (open the manager panel, sign in to GitHub, import skills, check the DeepWiki connection) declared in `contributes.walkthroughs`.
+- The status bar badge now shows `$(cloud-download)` next to the license icon while imported skills have updates available.
+- JSON5 formatting and diagnostics: format / validate commands, a formatting provider and an error diagnostic for `.json5` files.
+- SVG optimization with a diff preview and a workspace-wide batch optimize command; the two existing optimize commands keep writing back directly.
 
 ## [0.0.8] - 2026-12-11
 

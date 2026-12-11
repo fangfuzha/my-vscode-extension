@@ -27,6 +27,7 @@
         <a href="#license" class="nav-item active" data-nav="license">{{section.license.title}}</a>
         <a href="#svg" class="nav-item" data-nav="svg">{{section.svg.title}}</a>
         <a href="#highlight" class="nav-item" data-nav="highlight">{{section.highlight.title}}</a>
+        <a href="#backup" class="nav-item" data-nav="backup">{{section.backup.title}}</a>
       </div>
 
       <div data-nav-group="ai">
@@ -127,6 +128,7 @@
     <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-action="addLicense">{{action.add.label}}</button>
     <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="addMultipleLicenses">{{action.addMultiple.label}}</button>
     <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="addDefaultLicense">{{action.addDefault.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="updateLicense">{{action.update.label}}</button>
   </div>
 </section>
 
@@ -252,6 +254,11 @@
       <input type="checkbox" id="svg.collapseGroups" data-key="svg.collapseGroups" class="mac-switch" />
     </div>
   </div>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="optimizeWithPreview">{{action.optimizeWithPreview.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="optimizeWorkspace">{{action.optimizeWorkspace.label}}</button>
+  </div>
 </section>
 
 <!-- 选区高亮分区 -->
@@ -359,7 +366,7 @@
       </select>
     </div>
 
-    <div class="field-row" data-field="context7.apiKey">
+    <div class="field-row" data-field="context7.apiKey" data-visible-when="context7.authMode=token">
       <div class="min-w-0 flex-1">
         <label class="block text-[13px] font-medium" for="context7.apiKey">{{field.context7.apiKey.label}}</label>
         <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.context7.apiKey.hint}}</div>
@@ -387,7 +394,7 @@
       </select>
     </div>
 
-    <div class="field-row" data-field="deepwiki.apiKey">
+    <div class="field-row" data-field="deepwiki.apiKey" data-visible-when="deepwiki.authMode=devin">
       <div class="min-w-0 flex-1">
         <label class="block text-[13px] font-medium" for="deepwiki.apiKey">{{field.deepwiki.apiKey.label}}</label>
         <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.deepwiki.apiKey.hint}}</div>
@@ -395,7 +402,7 @@
       <input type="password" id="deepwiki.apiKey" data-key="deepwiki.apiKey" autocomplete="off" class="w-[240px]" />
     </div>
 
-    <div class="field-row" data-field="deepwiki.orgId">
+    <div class="field-row" data-field="deepwiki.orgId" data-visible-when="deepwiki.authMode=devin">
       <div class="min-w-0 flex-1">
         <label class="block text-[13px] font-medium" for="deepwiki.orgId">{{field.deepwiki.orgId.label}}</label>
         <div class="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">{{field.deepwiki.orgId.hint}}</div>
@@ -407,7 +414,19 @@
   <div class="mt-2 text-[12px] leading-snug text-[var(--color-muted)]" data-status="deepwiki"></div>
 
   <div class="mt-5 flex flex-wrap items-center gap-2">
-    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="openDeepWikiApiKeys">{{action.openDeepWikiApiKeys.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="openDeepWikiApiKeys" data-visible-when="deepwiki.authMode=devin">{{action.openDeepWikiApiKeys.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="checkConnection">{{action.checkConnection.label}}</button>
+  </div>
+</section>
+
+<!-- 备份分区 -->
+<section data-section="backup" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.backup.title}}</h2>
+  <p class="mt-1 mb-5 text-[13px] text-[var(--color-muted)]">{{section.backup.description}}</p>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="exportConfig">{{action.exportConfig.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="importConfig">{{action.importConfig.label}}</button>
   </div>
 </section>
 
@@ -581,6 +600,7 @@
   <div class="mt-3 flex flex-wrap items-center gap-2">
     <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-skill-action="import">{{action.skills.import.label}}</button>
     <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-skill-action="check">{{action.skills.check.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="importFromRepo">{{action.skills.importFromRepo.label}}</button>
   </div>
 
   <div id="skill-list" class="mt-4 space-y-2"></div>
@@ -618,6 +638,11 @@
     <li>{{section.json5.detail.numbers}}</li>
     <li>{{section.json5.detail.usage}}</li>
   </ul>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <button class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-accent-fg)] transition-colors hover:bg-[var(--color-accent-hover)]" data-action="formatJson5">{{action.format.label}}</button>
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="validateJson5">{{action.validate.label}}</button>
+  </div>
 </section>
 
 <!-- 诊断日志分区 -->

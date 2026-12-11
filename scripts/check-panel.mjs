@@ -165,6 +165,41 @@ for (const key of fieldKeys) {
     problems.push('schema 的字段 ' + key + ' 没有在 HTML 中出现');
   }
 }
+
+// data-visible-when="<字段key>=<选项值>"：控制字段必须存在，值必须是它的选项之一
+const fieldOptions = new Map();
+{
+  const lines = schema.split('\n');
+  let currentField = '';
+  for (const line of lines) {
+    const keyMatch = /^ {8}key: '([^']+)'/.exec(line);
+    if (keyMatch) {
+      currentField = keyMatch[1];
+      continue;
+    }
+    const optionMatch = /^ {10}\{\s*value: '([^']+)'/.exec(line);
+    if (optionMatch && currentField) {
+      if (!fieldOptions.has(currentField)) {
+        fieldOptions.set(currentField, new Set());
+      }
+      fieldOptions.get(currentField).add(optionMatch[1]);
+    }
+  }
+}
+for (const match of html.matchAll(/data-visible-when="([^"]+)"/g)) {
+  const separator = match[1].indexOf('=');
+  if (separator === -1) {
+    problems.push('data-visible-when ' + match[1] + ' 的格式应为 <字段key>=<选项值>');
+    continue;
+  }
+  const key = match[1].slice(0, separator);
+  const value = match[1].slice(separator + 1);
+  if (!fieldKeys.includes(key)) {
+    problems.push('data-visible-when 引用的字段 ' + key + ' 在 schema 中不存在');
+  } else if (!fieldOptions.get(key)?.has(value)) {
+    problems.push('data-visible-when 引用的选项 ' + value + ' 不是字段 ' + key + ' 的选项');
+  }
+}
 for (const action of dataActions) {
   if (!actionNames.includes(action)) {
     problems.push('HTML 的 data-action ' + action + ' 在 schema 中不存在');

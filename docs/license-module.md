@@ -7,7 +7,7 @@
 ```
 src/license/
   api.ts        GitHub Licenses API、登录会话令牌、限流错误
-  commands.ts   三个命令的业务流程与限流兜底
+  commands.ts   四个命令的业务流程与限流兜底
   git.ts        从 git 推断作者与首次提交年份
   templates.ts  占位符替换与惯用文件名表
   types.ts      License / LicenseItem 类型
@@ -23,9 +23,11 @@ src/license/
 | `my-vscode-extension.license.add` | Add License | 弹 QuickPick 选一个许可证并生成文件 |
 | `my-vscode-extension.license.addMultiple` | Add Multiple Licenses | 支持多选的 QuickPick，一次生成多个许可证文件 |
 | `my-vscode-extension.license.addDefault` | Add Default License | 直接使用面板里配置的默认许可证，无需交互选择 |
+| `my-vscode-extension.license.update` | Update License | 找到工作区里已有的许可证文件，按当前设置重新生成，diff 预览确认后覆盖 |
 
-管理面板的 License 分区也提供同样的四个操作（加载列表、添加单个、添加多个、添加默认），
+管理面板的 License 分区也提供同样的操作（加载列表、添加单个、添加多个、添加默认），
 通过 `postMessage({ type: 'action', action })` 派发到 `src/extension.ts` 的 `runAction`。
+「更新已有 LICENSE」的分区按钮随集成清单接入。
 
 三个命令共用一条主链路：
 
@@ -146,6 +148,44 @@ src/license/
 
 失败时通过 `postMessage({ type: 'error', message })` 回传可读的错误文案，
 限流错误会显示重置时间或提示登录。
+
+### 9. 更新已有 LICENSE
+
+命令 `my-vscode-extension.license.update`（`commands.ts` 的 `updateLicenseFile`，
+由 `registerLicenseUpdateCommand` 在模块内注册，并注册虚拟文档 scheme
+`license-update-preview` 供 diff 预览使用）。
+
+**定位规则**（`candidateLicenseFileNames` + `findExistingLicenseFiles`）：
+
+- 目标目录沿用「添加」命令的 `resolveTargetFolder`（活动编辑器目录 → 单根 → 让用户选）
+- 候选文件名按 `writer.ts` 的文件名规则生成：自定义名（`license.filename`）、
+  `LICENSE`、`LICENCE`，开启惯用名开关时再加 `COPYING`、`UNLICENSE`，
+  每个基础名配 `''` / `.md` / `.txt` 三种扩展
+- 只检查工作区根目录这一层，不递归子目录
+- 找到多个候选时弹 QuickPick 让用户选；一个都没有则提示
+  「没有可更新的 LICENSE，请改用添加命令」，不做任何写盘
+
+**与「添加」命令的区别**：
+
+- 「添加」不管目录里有没有同名文件，写盘时靠模态确认框兜底；
+  「更新」只处理**已存在**的许可证文件，找不到就直接退出
+- 「更新」不会新建文件，也不会因为多许可证追加 `-<SPDX ID>` 后缀
+- 「更新」覆盖前先 diff 预览，确认方式不同（见下）
+
+**重新生成内容**：按当前设置（默认许可证 key、作者、年份、文件名、扩展名、惯用名开关）
+走与「添加」完全相同的链路——`withRateLimitRetry` 取正文（命中限流时抛
+`RateLimitError`，命令侧提示登录 GitHub 并重试一次）、`resolveAuthorAndYear`
+推断作者与年份、`renderLicenseBody` 替换占位符。默认许可证 key 为空时，
+先弹 QuickPick 选一个许可证（复用「添加」的选择逻辑）；key 非空时校验它在列表里，
+找不到则提示「未找到默认许可证 {0}」。
+
+**diff 预览与确认**：
+
+1. 新内容写进模块级 holder，`vscode.commands.executeCommand('vscode.diff', 现有文件 Uri, 虚拟文档 Uri, 标题)`
+   打开预览；虚拟文档由 scheme 为 `license-update-preview` 的
+   `TextDocumentContentProvider` 提供
+2. 用户关闭 diff 后弹 `showInformationMessage`，带「覆盖 / 取消」两个按钮
+3. 只有点「覆盖」才用 `vscode.workspace.fs.writeFile` 写回；点「取消」或 Esc 一律不写盘
 
 ## 配置项
 

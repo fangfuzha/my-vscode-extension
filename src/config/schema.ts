@@ -74,7 +74,7 @@ export const NAV_GROUPS: NavGroupDescriptor[] = [
   {
     id: 'general',
     title: vscode.l10n.t('General'),
-    sections: ['license', 'svg', 'highlight']
+    sections: ['license', 'svg', 'highlight', 'backup']
   },
   {
     id: 'ai',
@@ -169,6 +169,12 @@ export const SECTIONS: SectionDescriptor[] = [
         id: 'addDefault',
         label: vscode.l10n.t('Add default license'),
         action: 'addDefaultLicense',
+        variant: 'secondary'
+      },
+      {
+        id: 'update',
+        label: vscode.l10n.t('Update license'),
+        action: 'updateLicense',
         variant: 'secondary'
       }
     ]
@@ -304,6 +310,20 @@ export const SECTIONS: SectionDescriptor[] = [
         defaultValue: true,
         group: 'optimize'
       }
+    ],
+    actions: [
+      {
+        id: 'optimizeWithPreview',
+        label: vscode.l10n.t('Optimize with preview'),
+        action: 'optimizeWithPreview',
+        variant: 'secondary'
+      },
+      {
+        id: 'optimizeWorkspace',
+        label: vscode.l10n.t('Optimize workspace SVG'),
+        action: 'optimizeWorkspace',
+        variant: 'secondary'
+      }
     ]
   },
   {
@@ -373,6 +393,27 @@ export const SECTIONS: SectionDescriptor[] = [
         id: 'clearHighlight',
         label: vscode.l10n.t('Clear highlight'),
         action: 'clearHighlight',
+        variant: 'secondary'
+      }
+    ]
+  },
+  {
+    id: 'backup',
+    title: vscode.l10n.t('Backup'),
+    description: vscode.l10n.t(
+      'Export or import your extension settings. Secret fields such as API keys are never exported.'
+    ),
+    actions: [
+      {
+        id: 'exportConfig',
+        label: vscode.l10n.t('Export settings'),
+        action: 'exportConfig',
+        variant: 'secondary'
+      },
+      {
+        id: 'importConfig',
+        label: vscode.l10n.t('Import settings'),
+        action: 'importConfig',
         variant: 'secondary'
       }
     ]
@@ -599,6 +640,12 @@ export const SECTIONS: SectionDescriptor[] = [
         label: vscode.l10n.t('Get Devin API key'),
         action: 'openDeepWikiApiKeys',
         variant: 'secondary'
+      },
+      {
+        id: 'checkConnection',
+        label: vscode.l10n.t('Check DeepWiki connection'),
+        action: 'checkConnection',
+        variant: 'secondary'
       }
     ]
   },
@@ -673,6 +720,12 @@ export const SECTIONS: SectionDescriptor[] = [
         label: vscode.l10n.t('Check for updates'),
         action: 'checkSkillUpdates',
         variant: 'secondary'
+      },
+      {
+        id: 'skills.importFromRepo',
+        label: vscode.l10n.t('Import skills from repository (multi-select)'),
+        action: 'importFromRepo',
+        variant: 'secondary'
       }
     ]
   },
@@ -706,6 +759,20 @@ export const SECTIONS: SectionDescriptor[] = [
         text: vscode.l10n.t(
           'Files ending in .json5 are highlighted automatically; the language id is json5.'
         )
+      }
+    ],
+    actions: [
+      {
+        id: 'format',
+        label: vscode.l10n.t('Format JSON5 document'),
+        action: 'formatJson5',
+        variant: 'primary'
+      },
+      {
+        id: 'validate',
+        label: vscode.l10n.t('Validate JSON5 document'),
+        action: 'validateJson5',
+        variant: 'secondary'
       }
     ]
   },

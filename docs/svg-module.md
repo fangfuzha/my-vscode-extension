@@ -22,7 +22,9 @@ src/svg/
   extract.ts          在源码文本里定位并提取 SVG / symbol / use 片段
   transform.ts        JSX、Blade、模板表达式的编解码与属性风格转换
   optimize.ts         SVGO 调用、配置转换与回写
-  svgoPlugins.ts      纯函数：按配置拼装 SVGO 插件列表
+  preview.ts          对比预览：虚拟文档提供者 + diff 打开 + 应用确认
+  workspace.ts        工作区批量优化：模式选择、进度与汇总
+  svgoPlugins.ts      纯函数：按配置拼装 SVGO 插件列表（含 computeOptimizedSvg）
   options.ts          从 SettingsStore 读取 SVG 设置，构造预览选项
   types.ts / consts.ts 公共类型与常量
 ```
@@ -89,6 +91,27 @@ src/svg/
 - 优化后还原作者原本的引号风格，避免破坏外层字符串字面量
 - JSX 片段会先转成合法 SVG 再优化，最后转回 JSX 写法
 
+### 5. 批量优化与对比预览
+
+> 现有两条命令（`optimize` 与 `optimizeFromHover`）的行为**完全不变**，仍然直接写回；
+> 下面两条新命令是附加能力，不会改动旧入口。
+
+**先预览再写回**（`my-vscode-extension.svg.optimizeWithPreview`）
+
+- 只对独立 `.svg` 文件生效（活动编辑器或显式 uri）
+- 先用 SVGO 算出优化结果，**不写回**，再用内置 `vscode.diff` 打开「原文件 vs 优化结果」对比
+- 右侧是模块注册的虚拟文档（scheme `svg-optimized-preview`），内容由 `OptimizedSvgContentProvider`
+  在内存里按 uri 提供，不落盘、不进 webview
+- diff 打开后弹信息条，只有点 **Apply** 才用 `WorkspaceEdit` 写回；点 **Discard** 或直接关掉信息条则什么都不改
+
+**工作区批量优化**（`my-vscode-extension.svg.optimizeWorkspace`）
+
+- `findFiles('**/*.svg', '**/{node_modules,.git,dist,out,build}/**')`，依赖目录与构建产物不碰
+- 开始前先选模式：**Optimize all files**（直接写回）/ **Preview each file**（逐个 diff 确认）/ **Cancel**
+- 处理过程走通知区进度条（可取消），单文件失败不中断整批，失败原因写进输出面板并在汇总里计数
+- 结束给汇总通知：处理数、失败数、累计节省字节数
+- 与单文件优化共用同一套 SVGO 插件配置（面板 **SVG → SVGO optimization options**）
+
 ## 配置项
 
 全部配置在 Manager 面板的 **SVG** 分区，存储于 `context.globalState`，参与 Settings Sync。
@@ -129,6 +152,8 @@ src/svg/
 | --- | --- | --- |
 | `my-vscode-extension.svg.optimize` | Optimize SVG | 仅编辑器标题栏（仅 `.svg`）；命令面板与右键菜单已隐藏 |
 | `my-vscode-extension.svg.optimizeFromHover` | Optimize SVG from Hover | 仅由悬停预览里的链接触发，不进命令面板 |
+| `my-vscode-extension.svg.optimizeWithPreview` | Optimize SVG with Preview | 命令面板；先 diff 预览再写回 |
+| `my-vscode-extension.svg.optimizeWorkspace` | Optimize Workspace SVG | 命令面板；批量，可先选模式 |
 
 ## 诊断日志
 

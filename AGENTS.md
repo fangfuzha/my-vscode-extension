@@ -27,6 +27,8 @@ src/extension.ts            activate：注册命令 + 状态栏项 + 声明同�
 src/config/
   schema.ts                 所有可配置项的声明式描述（分区 / 字段 / 操作）
   store.ts                  globalState 存储 + setKeysForSync
+  backup.ts                 配置导出 / 导入命令（面板 Backup 分区与命令面板共用）
+  backup-core.ts            导出包构造与导入校验（纯函数，可单测）
 src/license/
   api.ts                    GitHub Licenses API + GitHub 登录会话取令牌
   commands.ts               选择/多选/默认许可证三个命令
@@ -114,6 +116,36 @@ third_party/                第三方源码的本地参考副本（不参与打�
 
 - 状态栏项在 `activate` 里创建并 `show()`，因此 `activationEvents` 必须包含
   `onStartupFinished`，否则扩展不会在启动时激活，图标不出现
+- 徽标随技能更新状态变化：已导入技能里有可更新项时显示 `$(law) $(cloud-download)`，
+  否则只显示 `$(law)`。刷新时机：`skillsModule.refresh()` / `checkForUpdates()` 之后，
+  以及技能导入 / 更新 / 移除之后（`onSkillAction` 与 `runAction` 的相关分支末尾统一调
+  `updateStatus()`），不要让徽标状态卡死
+
+## 首次使用引导（walkthrough）
+
+- 引导声明在 `package.json` 的 `contributes.walkthroughs`，四步：打开管理面板 →
+  登录 GitHub → 从仓库导入技能 → 跑一次 DeepWiki 连接自检
+- 标题 / 描述 / 步骤文案全部走清单层 `%key%` + 两个 `package.nls*.json`，
+  markdown 资源放 `media/walkthrough/`（已进 `files` 白名单）
+- 步骤完成事件用 `completionEvents`，命令步用 `onCommand:<command id>`；
+  登录 GitHub 一步没有对应命令，靠用户在面板里点，不设完成事件
+
+## 配置备份（导出 / 导入）
+
+- 命令 `my-vscode-extension.config.export` / `config.import`，由 `src/config/backup.ts` 注册，
+  面板 Backup 分区的两个按钮与命令面板共用同一对命令
+- 导出：只写 `ALL_FIELDS` 里的非密钥字段（`storage: 'secret'` 的字段不进导出包），
+  落盘为 JSON（版本号 + 导出时间 + settings）
+- 导入：先校验 JSON 与结构，再过滤出可导入字段，弹窗确认覆盖数量后才写 `store.update`；
+  未知键与密钥类键只提示、不写入
+- 导入成功后要刷新依赖这些设置的功能（MCP、SVG 等），命令内部自行处理
+
+## 单元测试
+
+- `pnpm run test` = `pnpm run compile` + `node scripts/run-tests.mjs`，CI 在 Compile 后跑
+- 测试文件放 `src/**/*.test.ts`，只测纯函数（模板替换、端点解析、链接解析等），
+  不碰网络、不依赖 vscode 宿主；需要宿主能力的走 `scripts/check-*.mjs` 自测脚本
+- 新增纯函数模块时同步补一个 `*.test.ts`，并在 `scripts/run-tests.mjs` 里登记
 
 ## GitHub API 与限流
 

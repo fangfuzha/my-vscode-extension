@@ -78,6 +78,85 @@ export function resolveDeepWikiConnection(
   };
 }
 
+/** 一次连接自检的判定类别。 */
+export type DeepWikiCheckOutcome = 'ok' | 'auth' | 'wrong-endpoint' | 'unreachable' | 'http';
+
+/**
+ * 连接自检的结果。
+ *
+ * `message` 已经本地化，可直接展示给用户或传 webview；
+ * 日志里只允许出现端点 host、HTTP 状态与 outcome，绝不能出现请求头。
+ */
+export interface DeepWikiCheckResult {
+  ok: boolean;
+  /** HTTP 状态码；网络不可达或超时为 'network'。 */
+  status: number | 'network';
+  outcome: DeepWikiCheckOutcome;
+  /** 已本地化的短句。 */
+  message: string;
+}
+
+/**
+ * 按 HTTP 状态码与「是否拿到 JSON-RPC 响应」判定自检结果。
+ *
+ * 判定规则：
+ * - 2xx 且拿到 JSON-RPC 响应 → ok
+ * - 401 / 403 → auth（密钥或组织 ID 无效）
+ * - 404 / 405 → wrong-endpoint（端点不对）
+ * - 网络错误 / 超时 → unreachable（由调用方在 catch 里直接给出）
+ * - 其他（含 2xx 但没有 JSON-RPC 响应）→ http（意外状态）
+ */
+export function classifyDeepWikiCheck(
+  status: number,
+  hasJsonRpcResponse: boolean
+): DeepWikiCheckOutcome {
+  if (status === 401 || status === 403) {
+    return 'auth';
+  }
+  if (status === 404 || status === 405) {
+    return 'wrong-endpoint';
+  }
+  if (status >= 200 && status < 300 && hasJsonRpcResponse) {
+    return 'ok';
+  }
+  return 'http';
+}
+
+/** 判断响应体是不是 JSON-RPC 响应（initialize 的 result 或 error 报文）。 */
+export function looksLikeJsonRpc(body: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return false;
+  }
+  if (typeof parsed !== 'object' || parsed === null) {
+    return false;
+  }
+  const record = parsed as Record<string, unknown>;
+  return record['jsonrpc'] === '2.0' && ('result' in record || 'error' in record);
+}
+
+/**
+ * 从 streamable HTTP 的 SSE 响应体里取出第一条 JSON-RPC 报文。
+ *
+ * MCP 的 streamable HTTP 传输允许把 JSON-RPC 报文包在 `data:` 行里返回，
+ * 自检只关心握手有没有拿到响应体，所以逐行找第一条即可。
+ */
+export function extractJsonRpcFromSse(text: string): string | undefined {
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('data:')) {
+      continue;
+    }
+    const payload = trimmed.slice('data:'.length).trim();
+    if (payload && payload !== '[DONE]') {
+      return payload;
+    }
+  }
+  return undefined;
+}
+
 /**
  * MCP 服务器定义的版本串。
  *

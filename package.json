@@ -2,7 +2,7 @@
   "name": "fangfuzha-vscode-extension",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "publisher": "fangfuzha",
   "packageManager": "pnpm@12.15.0",
   "license": "MIT",
@@ -40,6 +40,7 @@
     "dist/**",
     "skills/**",
     "media/**",
+    "media/walkthrough/**",
     "l10n/bundle.l10n*.json",
     "package.nls.json",
     "package.nls.zh-cn.json",
@@ -92,6 +93,11 @@
         "category": "%command.licenseCategory%"
       },
       {
+        "command": "my-vscode-extension.license.update",
+        "title": "%command.update.title%",
+        "category": "%command.licenseCategory%"
+      },
+      {
         "command": "my-vscode-extension.svg.optimize",
         "title": "%command.svg.optimize.title%",
         "category": "%command.svg.category%",
@@ -124,6 +130,26 @@
         "category": "%command.skills.category%"
       },
       {
+        "command": "my-vscode-extension.skills.importFromRepo",
+        "title": "%command.skills.importFromRepo.title%",
+        "category": "%command.skills.category%"
+      },
+      {
+        "command": "my-vscode-extension.config.export",
+        "title": "%command.config.export.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "my-vscode-extension.config.import",
+        "title": "%command.config.import.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "my-vscode-extension.deepwiki.checkConnection",
+        "title": "%command.deepwiki.checkConnection.title%",
+        "category": "%command.deepwiki.category%"
+      },
+      {
         "command": "my-vscode-extension.context7.useTokenMode",
         "title": "%command.context7.useTokenMode.title%",
         "category": "%command.context7.category%"
@@ -153,6 +179,76 @@
         "command": "my-vscode-extension.github.openPullRequest",
         "title": "%command.github.openPullRequest.title%",
         "category": "%command.github.category%"
+      },
+      {
+        "command": "my-vscode-extension.json5.format",
+        "title": "%command.json5.format.title%",
+        "category": "%command.json5.category%"
+      },
+      {
+        "command": "my-vscode-extension.json5.validate",
+        "title": "%command.json5.validate.title%",
+        "category": "%command.json5.category%"
+      },
+      {
+        "command": "my-vscode-extension.svg.optimizeWithPreview",
+        "title": "%command.svg.optimizeWithPreview.title%",
+        "category": "%command.svg.category%"
+      },
+      {
+        "command": "my-vscode-extension.svg.optimizeWorkspace",
+        "title": "%command.svg.optimizeWorkspace.title%",
+        "category": "%command.svg.category%"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "fangfuzha.myVscodeExtension.welcome",
+        "title": "%walkthrough.welcome.title%",
+        "description": "%walkthrough.welcome.description%",
+        "steps": [
+          {
+            "id": "openManager",
+            "title": "%walkthrough.step.openManager.title%",
+            "description": "%walkthrough.step.openManager.description%",
+            "completionEvents": [
+              "onCommand:my-vscode-extension.openManager"
+            ],
+            "media": {
+              "markdown": "media/walkthrough/01-open-manager.md"
+            }
+          },
+          {
+            "id": "signInGitHub",
+            "title": "%walkthrough.step.signInGitHub.title%",
+            "description": "%walkthrough.step.signInGitHub.description%",
+            "media": {
+              "markdown": "media/walkthrough/02-sign-in-github.md"
+            }
+          },
+          {
+            "id": "importSkills",
+            "title": "%walkthrough.step.importSkills.title%",
+            "description": "%walkthrough.step.importSkills.description%",
+            "completionEvents": [
+              "onCommand:my-vscode-extension.skills.importFromRepo"
+            ],
+            "media": {
+              "markdown": "media/walkthrough/03-import-skills.md"
+            }
+          },
+          {
+            "id": "checkDeepWiki",
+            "title": "%walkthrough.step.checkDeepWiki.title%",
+            "description": "%walkthrough.step.checkDeepWiki.description%",
+            "completionEvents": [
+              "onCommand:my-vscode-extension.deepwiki.checkConnection"
+            ],
+            "media": {
+              "markdown": "media/walkthrough/04-check-deepwiki.md"
+            }
+          }
+        ]
       }
     ],
     "keybindings": [
@@ -203,12 +299,22 @@
           "command": "my-vscode-extension.svg.optimize",
           "when": "resourceExtname == .svg",
           "group": "navigation"
+        },
+        {
+          "command": "my-vscode-extension.svg.optimizeWithPreview",
+          "when": "resourceExtname == .svg",
+          "group": "navigation"
         }
       ],
       "editor/context": [
         {
           "command": "my-vscode-extension.github.openInGitHub",
           "when": "resourceScheme == file",
+          "group": "navigation"
+        },
+        {
+          "command": "my-vscode-extension.json5.format",
+          "when": "resourceExtname == .json5",
           "group": "navigation"
         }
       ],
@@ -259,7 +365,8 @@
     "watch:bundle": "node scripts/build-panel-css.mjs && node esbuild.js --watch",
     "vsix": "vsce package --no-dependencies",
     "vsce:ls": "vsce ls --tree --no-dependencies",
-    "typecheck": "tsc -p ./ --noEmit"
+    "typecheck": "tsc -p ./ --noEmit",
+    "test": "pnpm run compile && node scripts/run-tests.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
@@ -273,6 +380,7 @@
     "vscode-textmate": "^9.3.2"
   },
   "dependencies": {
+    "json5": "^2.2.3",
     "svgo": "^4.1.0"
   }
 }

@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
 
 import { SettingsStore } from './config/store';
+import { registerConfigBackup } from './config/backup';
 import { initLogger, logError, logInfo, showLog } from './logger';
 import { registerContext7Mcp } from './context7/mcp';
 import { registerDeepWikiMcp } from './deepwiki/mcp';
 import { getSessionToken } from './license/api';
-import { addDefaultLicense, addLicense } from './license/commands';
+import { addDefaultLicense, addLicense, registerLicenseUpdateCommand, updateLicenseFile } from './license/commands';
 import {
   loadLicenseOptions,
   openManagerPanel,
@@ -16,6 +17,7 @@ import { registerSvgModule } from './svg';
 import { registerHighlightModule } from './highlight';
 import { registerGitHubModule } from './github';
 import { registerSkillsModule } from './skills/manager';
+import { registerJson5Module } from './json5';
 
 export function activate(context: vscode.ExtensionContext): void {
   initLogger(context);
@@ -40,21 +42,28 @@ function activateFeatures(context: vscode.ExtensionContext): void {
   const highlightModule = registerHighlightModule(context, store);
   const githubModule = registerGitHubModule(context, store);
   const skillsModule = registerSkillsModule(context);
+  registerJson5Module(context);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   status.command = 'my-vscode-extension.openManager';
   context.subscriptions.push(status);
 
   const updateStatus = () => {
-    status.text = '$(law)';
-    status.tooltip = vscode.l10n.t('Open Manager');
+    const hasUpdate = skillsModule.getStatuses().some((item) => item.hasUpdate);
+    status.text = hasUpdate ? '$(law) $(cloud-download)' : '$(law)';
+    status.tooltip = hasUpdate
+      ? vscode.l10n.t('Skills with updates available. Click to open the manager.')
+      : vscode.l10n.t('Open Manager');
     status.show();
   };
 
   updateStatus();
   void context7Mcp.refresh();
 
-  // 技能：先读记录，稍后再去查更新，不阻塞激活
-  void skillsModule.refresh().then(() => skillsModule.checkForUpdates());
+  // 技能：先读记录，稍后再去查更新，不阻塞激活；查完刷新状态栏徽标
+  void skillsModule
+    .refresh()
+    .then(() => skillsModule.checkForUpdates())
+    .finally(updateStatus);
 
   const deps = {
     store,
@@ -97,6 +106,8 @@ function activateFeatures(context: vscode.ExtensionContext): void {
         default:
           break;
       }
+      // 技能的导入 / 更新 / 移除都会改变徽标状态，用完统一重算
+      updateStatus();
     },
     runAction: async (action: string): Promise<void> => {
       switch (action) {
@@ -148,9 +159,27 @@ function activateFeatures(context: vscode.ExtensionContext): void {
             store.get<string>('skills.subdir'),
             store.get<string>('skills.branch')
           );
+          updateStatus();
           break;
         case 'checkSkillUpdates':
           await skillsModule.checkForUpdates();
+          updateStatus();
+          break;
+        case 'updateLicense':
+          await updateLicenseFile(deps);
+          break;
+        case 'checkConnection':
+          await deepWikiMcp.checkConnection();
+          break;
+        case 'importFromRepo':
+          await vscode.commands.executeCommand('my-vscode-extension.skills.importFromRepo');
+          updateStatus();
+          break;
+        case 'exportConfig':
+          await vscode.commands.executeCommand('my-vscode-extension.config.export');
+          break;
+        case 'importConfig':
+          await vscode.commands.executeCommand('my-vscode-extension.config.import');
           break;
 
         case 'openDeepWikiApiKeys':
@@ -158,11 +187,28 @@ function activateFeatures(context: vscode.ExtensionContext): void {
             vscode.Uri.parse('https://app.devin.ai/settings/api-keys')
           );
           break;
+        case 'formatJson5':
+          await vscode.commands.executeCommand('my-vscode-extension.json5.format');
+          break;
+        case 'validateJson5':
+          await vscode.commands.executeCommand('my-vscode-extension.json5.validate');
+          break;
+        case 'optimizeWithPreview':
+          await svgModule.optimizeWithPreview();
+          break;
+        case 'optimizeWorkspace':
+          await svgModule.optimizeWorkspace();
+          break;
         default:
           break;
       }
     }
   };
+
+  // 配置导出 / 导入命令（注册即用，命令内部自行读写 store）
+  registerConfigBackup(context, store);
+  // 「更新已有 LICENSE」命令与它的 diff 预览 provider
+  context.subscriptions.push(...registerLicenseUpdateCommand(deps));
 
   context.subscriptions.push(
     vscode.commands.registerCommand('my-vscode-extension.openManager', () =>

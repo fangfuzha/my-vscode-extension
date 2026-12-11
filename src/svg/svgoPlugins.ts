@@ -19,6 +19,8 @@
  * 放在不含 vscode 依赖的模块里，方便脱离扩展宿主做单元测试。
  */
 
+import { optimize } from 'svgo/browser';
+
 export interface SvgoOptions {
   removeClasses: boolean;
   removeComments: boolean;
@@ -38,6 +40,18 @@ export interface SvgoOptions {
   convertShapeToPath: boolean;
   /** 打平 <g> 分组，默认开启。 */
   collapseGroups: boolean;
+}
+
+/**
+ * 计算优化后的 SVG 内容（不写回、不弹通知），失败时抛错。
+ * 放在不含 vscode 依赖的模块里，方便脱离扩展宿主做单元测试。
+ */
+export function computeOptimizedSvg(original: string, options: SvgoOptions): string {
+  return optimize(original, {
+    multipass: options.multipass,
+    floatPrecision: options.floatPrecision,
+    plugins: getSvgoPlugins(options)
+  }).data;
 }
 
 export function getSvgoPlugins(options: SvgoOptions): any[] {

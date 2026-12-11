@@ -4,7 +4,7 @@ import { optimize } from 'svgo/browser';
 
 import { logError, logInfo } from '../logger';
 import { CAMEL_CASE_LANGUAGES } from './consts';
-import { getSvgoPlugins, SvgoOptions } from './svgoPlugins';
+import { computeOptimizedSvg, getSvgoPlugins, SvgoOptions } from './svgoPlugins';
 import {
   finalizeAfterOptimization,
   matchAttributeQuoteStyle,
@@ -43,39 +43,53 @@ export async function optimizeSvgDocument(
   const original = document.getText();
 
   try {
-    const options = toSvgoOptions(settings);
-    const result = optimize(original, {
-      multipass: options.multipass,
-      floatPrecision: options.floatPrecision,
-      plugins: getSvgoPlugins(options)
-    });
-
-    const edit = new vscode.WorkspaceEdit();
-    edit.replace(
-      document.uri,
-      new vscode.Range(document.positionAt(0), document.positionAt(original.length)),
-      result.data
-    );
-    await vscode.workspace.applyEdit(edit);
-
-    const savings = calculateSavings(original, result.data);
-    logInfo(
-      `优化完成：${document.fileName}，${savings.originalSizeFormatted} → ${savings.optimizedSizeFormatted}（省 ${savings.savingPercent}%）`
-    );
-    void vscode.window.showInformationMessage(
-      vscode.l10n.t(
-        'SVG optimized. Reduced from {0} to {1} ({2}% saved).',
-        savings.originalSizeFormatted,
-        savings.optimizedSizeFormatted,
-        savings.savingPercent
-      )
-    );
+    const optimized = computeOptimizedSvg(original, toSvgoOptions(settings));
+    await applyOptimizedContent(document, original, optimized);
   } catch (error) {
     logError('优化独立 SVG 失败', error);
     void vscode.window.showErrorMessage(
       vscode.l10n.t('Failed to optimize SVG: {0}', (error as Error).message)
     );
   }
+}
+
+/** 把优化结果写回文档（不弹通知），供对比确认后与批量场景调用。 */
+export async function writeOptimizedContent(
+  document: vscode.TextDocument,
+  original: string,
+  optimized: string
+): Promise<void> {
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(
+    document.uri,
+    new vscode.Range(document.positionAt(0), document.positionAt(original.length)),
+    optimized
+  );
+  await vscode.workspace.applyEdit(edit);
+
+  const savings = calculateSavings(original, optimized);
+  logInfo(
+    `优化完成：${document.fileName}，${savings.originalSizeFormatted} → ${savings.optimizedSizeFormatted}（省 ${savings.savingPercent}%）`
+  );
+}
+
+/** 写回并提示体积变化（单文件路径用）。 */
+export async function applyOptimizedContent(
+  document: vscode.TextDocument,
+  original: string,
+  optimized: string
+): Promise<void> {
+  await writeOptimizedContent(document, original, optimized);
+
+  const savings = calculateSavings(original, optimized);
+  void vscode.window.showInformationMessage(
+    vscode.l10n.t(
+      'SVG optimized. Reduced from {0} to {1} ({2}% saved).',
+      savings.originalSizeFormatted,
+      savings.optimizedSizeFormatted,
+      savings.savingPercent
+    )
+  );
 }
 
 /**
