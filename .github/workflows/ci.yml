@@ -31,11 +31,11 @@ jobs:
       - name: Verify panel markup matches schema
         run: node scripts/check-panel.mjs
 
-      - name: Verify JSON5 grammar
-        run: node scripts/check-json5.mjs
-
       - name: Compile
         run: pnpm run compile
+
+      - name: Verify JSON5 grammar
+        run: node scripts/check-json5.mjs
 
       - name: Unit tests
         run: node scripts/run-tests.mjs
