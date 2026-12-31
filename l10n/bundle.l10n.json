@@ -1,4 +1,13 @@
 {
+  "Opening in system editor...": "Opening in system editor...",
+  "Could not open file in system editor: {0}": "Could not open file in system editor: {0}",
+  "System Editor": "System Editor",
+  "Open files with the operating system default application from VS Code.": "Open files with the operating system default application from VS Code.",
+  "To open a file once, choose System Editor from the Explorer Open With menu.": "To open a file once, choose System Editor from the Explorer Open With menu.",
+  "To always open a file type externally, add its pattern to workbench.editorAssociations in user or workspace settings.": "To always open a file type externally, add its pattern to workbench.editorAssociations in user or workspace settings.",
+  "Example: \"*.xmind\": \"fangfuzha-vscode-extension.openWithSystemEditor\".": "Example: \"*.xmind\": \"fangfuzha-vscode-extension.openWithSystemEditor\".",
+  "Files are opened through VS Code, avoiding inherited ELECTRON_RUN_AS_NODE issues with Electron-based apps.": "Files are opened through VS Code, avoiding inherited ELECTRON_RUN_AS_NODE issues with Electron-based apps.",
+  "Configure file associations": "Configure file associations",
   "GitHub API rate limit reached.": "GitHub API rate limit reached.",
   "Sign in to GitHub to raise the API rate limit.": "Sign in to GitHub to raise the API rate limit.",
   "GitHub API request failed: {0} {1}": "GitHub API request failed: {0} {1}",

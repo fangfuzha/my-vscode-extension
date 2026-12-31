@@ -18,6 +18,7 @@ import { registerHighlightModule } from './highlight';
 import { registerGitHubModule } from './github';
 import { registerSkillsModule } from './skills/manager';
 import { registerJson5Module } from './json5';
+import { registerSystemEditor } from './systemEditor';
 
 export function activate(context: vscode.ExtensionContext): void {
   initLogger(context);
@@ -43,6 +44,7 @@ function activateFeatures(context: vscode.ExtensionContext): void {
   const githubModule = registerGitHubModule(context, store);
   const skillsModule = registerSkillsModule(context);
   registerJson5Module(context);
+  registerSystemEditor(context);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   status.command = 'my-vscode-extension.openManager';
   context.subscriptions.push(status);
@@ -192,6 +194,12 @@ function activateFeatures(context: vscode.ExtensionContext): void {
           break;
         case 'validateJson5':
           await vscode.commands.executeCommand('my-vscode-extension.json5.validate');
+          break;
+        case 'configureSystemEditor':
+          await vscode.commands.executeCommand(
+            'workbench.action.openSettings',
+            'workbench.editorAssociations'
+          );
           break;
         case 'optimizeWithPreview':
           await svgModule.optimizeWithPreview();

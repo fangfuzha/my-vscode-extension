@@ -2,7 +2,7 @@
   "name": "fangfuzha-vscode-extension",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "publisher": "fangfuzha",
   "packageManager": "pnpm@12.15.0",
   "license": "MIT",
@@ -199,6 +199,18 @@
         "command": "my-vscode-extension.svg.optimizeWorkspace",
         "title": "%command.svg.optimizeWorkspace.title%",
         "category": "%command.svg.category%"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "fangfuzha-vscode-extension.openWithSystemEditor",
+        "displayName": "%customEditor.systemEditor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*"
+          }
+        ],
+        "priority": "option"
       }
     ],
     "walkthroughs": [

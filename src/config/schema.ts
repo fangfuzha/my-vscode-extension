@@ -84,7 +84,7 @@ export const NAV_GROUPS: NavGroupDescriptor[] = [
   {
     id: 'integration',
     title: vscode.l10n.t('Integration'),
-    sections: ['github', 'openInGitHub']
+    sections: ['github', 'openInGitHub', 'systemEditor']
   },
   {
     id: 'tooling',
@@ -559,6 +559,47 @@ export const SECTIONS: SectionDescriptor[] = [
         hint: vscode.l10n.t('Target branch when creating a pull request.'),
         defaultValue: 'integration',
         group: 'custom'
+      }
+    ]
+  },
+  {
+    id: 'systemEditor',
+    title: vscode.l10n.t('System Editor'),
+    description: vscode.l10n.t(
+      'Open files with the operating system default application from VS Code.'
+    ),
+    details: [
+      {
+        detailId: 'openOnce',
+        text: vscode.l10n.t(
+          'To open a file once, choose System Editor from the Explorer Open With menu.'
+        )
+      },
+      {
+        detailId: 'default',
+        text: vscode.l10n.t(
+          'To always open a file type externally, add its pattern to workbench.editorAssociations in user or workspace settings.'
+        )
+      },
+      {
+        detailId: 'example',
+        text: vscode.l10n.t(
+          'Example: "*.xmind": "fangfuzha-vscode-extension.openWithSystemEditor".'
+        )
+      },
+      {
+        detailId: 'electron',
+        text: vscode.l10n.t(
+          'Files are opened through VS Code, avoiding inherited ELECTRON_RUN_AS_NODE issues with Electron-based apps.'
+        )
+      }
+    ],
+    actions: [
+      {
+        id: 'configureSystemEditor',
+        label: vscode.l10n.t('Configure file associations'),
+        action: 'configureSystemEditor',
+        variant: 'secondary'
       }
     ]
   },

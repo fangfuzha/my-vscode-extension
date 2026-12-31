@@ -2,6 +2,8 @@
 
 本扩展的文档按**功能模块**拆分，一篇文档对应一组源码目录。
 
+跨模块的工程约定见[开发与发布指南](./development-guide.md)。
+
 | 文档 | 覆盖的源码 | 说明 |
 | --- | --- | --- |
 | [svg-module.md](./svg-module.md) | `src/svg/` | 悬停预览、行号槽图标、框架识别与 SVGO 优化 |
@@ -11,10 +13,12 @@
 | [license-module.md](./license-module.md) | `src/license/` | LICENSE 文件生成：API、命令、git 推断、模板替换与写盘 |
 | [github-module.md](./github-module.md) | `src/github/` | 在浏览器中打开当前文件在 GitHub 上的链接（含行号定位） |
 | [skills-module.md](./skills-module.md) | `src/skills/` | 从 git 仓库导入 Agent 技能：链接解析、落盘、更新检查与同步 |
+| [system-editor-module.md](./system-editor-module.md) | `src/systemEditor/` | 将匹配的文件交给操作系统默认应用打开 |
 | [panel-localization.md](./panel-localization.md) | `src/panel/`、`media/panel.*` | 管理面板的双语实现：文案从哪来、为什么不改成面板自译 |
 | [panel-ui.md](./panel-ui.md) | `media/panel.*`、`src/styles/` | 管理面板的界面实现：Tailwind 构建流水线、设计令牌、开关/侧栏分组/搜索 |
 | [testing.md](./testing.md) | `src/**/*.test.ts`、`scripts/run-tests.mjs` | 纯函数自测：测试文件约定、`pnpm run test` 与 CI 接入 |
 | [config-backup.md](./config-backup.md) | `src/config/` | 配置导出 / 导入：字段白名单、密钥排除、覆盖确认 |
+| [development-guide.md](./development-guide.md) | 全项目 | 项目结构、常用命令、面板开发、配置存储、本地化、打包与发布 |
 
 ## 模块与配置的对应关系
 
@@ -38,6 +42,7 @@
 | Context7 / DeepWiki | [mcp-module.md](./mcp-module.md) |
 | Highlight | [highlight-module.md](./highlight-module.md) |
 | JSON5 语法高亮 | [json5-module.md](./json5-module.md) |
+| 系统编辑器 | [system-editor-module.md](./system-editor-module.md) |
 | GitHub account | [license-module.md](./license-module.md#github-账号与限流)（许可证列表的取数依赖它） |
 | 在 GitHub 打开 | [github-module.md](./github-module.md) |
 | Skills（导入技能） | [skills-module.md](./skills-module.md) |

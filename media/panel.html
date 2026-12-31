@@ -41,6 +41,7 @@
         <span class="block px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--color-muted)]">{{nav.integration.title}}</span>
         <a href="#github" class="nav-item" data-nav="github">{{section.github.title}}</a>
         <a href="#openInGitHub" class="nav-item" data-nav="openInGitHub">{{section.openInGitHub.title}}</a>
+        <a href="#systemEditor" class="nav-item" data-nav="systemEditor">{{section.systemEditor.title}}</a>
       </div>
 
       <div data-nav-group="tooling">
@@ -556,6 +557,23 @@
       </div>
       <input type="text" id="github.defaultPullRequestBranch" data-key="github.defaultPullRequestBranch" class="w-[240px]" />
     </div>
+  </div>
+</section>
+
+<!-- 系统编辑器分区 -->
+<section data-section="systemEditor" class="settings-section">
+  <h2 class="text-[17px] font-semibold">{{section.systemEditor.title}}</h2>
+  <p class="mt-1 mb-4 text-[13px] text-[var(--color-muted)]">{{section.systemEditor.description}}</p>
+
+  <ul class="mb-5 space-y-1.5 text-[13px] leading-snug text-[var(--color-muted)]">
+    <li>{{section.systemEditor.detail.openOnce}}</li>
+    <li>{{section.systemEditor.detail.default}}</li>
+    <li>{{section.systemEditor.detail.example}}</li>
+    <li>{{section.systemEditor.detail.electron}}</li>
+  </ul>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button class="rounded-md border border-[var(--color-input-border)] px-3 py-1.5 text-[13px] transition-colors hover:bg-[var(--color-hover)]" data-action="configureSystemEditor">{{action.configureSystemEditor.label}}</button>
   </div>
 </section>
 

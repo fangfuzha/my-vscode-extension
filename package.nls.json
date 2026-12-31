@@ -1,6 +1,7 @@
 {
   "extension.displayName": "fangfuzha-vscode-extension",
   "extension.description": "Personal developer helper: add LICENSE files to your project and manage extension settings in one panel.",
+  "customEditor.systemEditor.displayName": "System Editor",
   "command.category": "My Extension",
   "command.licenseCategory": "License",
   "command.openManager.title": "Open Manager",

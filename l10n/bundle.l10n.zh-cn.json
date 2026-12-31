@@ -1,4 +1,13 @@
 {
+  "Opening in system editor...": "正在使用系统编辑器打开...",
+  "Could not open file in system editor: {0}": "无法使用系统编辑器打开文件：{0}",
+  "System Editor": "系统编辑器",
+  "Open files with the operating system default application from VS Code.": "从 VS Code 使用操作系统的默认应用打开文件。",
+  "To open a file once, choose System Editor from the Explorer Open With menu.": "若只需打开一次，请在资源管理器的“打开方式”菜单中选择“系统编辑器”。",
+  "To always open a file type externally, add its pattern to workbench.editorAssociations in user or workspace settings.": "若要始终用外部应用打开某类文件，请在用户或工作区设置的 workbench.editorAssociations 中添加其匹配模式。",
+  "Example: \"*.xmind\": \"fangfuzha-vscode-extension.openWithSystemEditor\".": "示例：\"*.xmind\": \"fangfuzha-vscode-extension.openWithSystemEditor\"。",
+  "Files are opened through VS Code, avoiding inherited ELECTRON_RUN_AS_NODE issues with Electron-based apps.": "文件由 VS Code 负责打开，避免 Electron 应用因继承 ELECTRON_RUN_AS_NODE 而无法启动。",
+  "Configure file associations": "配置文件关联",
   "GitHub API rate limit reached.": "GitHub API 速率限制已用尽。",
   "Sign in to GitHub to raise the API rate limit.": "登录 GitHub 以提升 API 速率限制。",
   "GitHub API request failed: {0} {1}": "GitHub API 请求失败：{0} {1}",

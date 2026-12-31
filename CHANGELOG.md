@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.10] - 2027-01-01
+
+### Added
+
+- System Editor custom editor: open files in their OS default application and configure file associations from the manager panel.
+- Development and release guide; concise root `AGENTS.md` now links to focused project documentation.
+
+### Fixed
+
+- Open Electron-based default applications through VS Code to avoid inheriting `ELECTRON_RUN_AS_NODE`.
+- Ensure the System Editor contribution and provider use the same editor identifier.
+
 ## [0.0.9] - 2026-12-12
 
 ### Added
